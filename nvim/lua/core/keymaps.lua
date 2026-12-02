@@ -18,7 +18,12 @@ if vim.fn.exists(":restart") == 2 then
 end
 
 map("n", "<leader><space>", "<cmd>nohlsearch<cr>", { desc = "Clear Search Highlight" })
-map("n", "<leader>uw", "<cmd>set wrap!<cr>", { desc = "Toggle [U]I [W]rap" })
+
+map("n", "<leader>uw", function()
+	vim.wo.wrap = not vim.wo.wrap
+	vim.wo.linebreak = vim.wo.wrap
+	vim.wo.breakindent = vim.wo.wrap
+end, { desc = "Toggle soft word wrap" })
 
 -- Telescope Mappings (ff/fg handled by fff.nvim)
 map("n", "<leader>fb", "<cmd>Telescope buffers<cr>", { desc = "[F]ind [B]uffers" })

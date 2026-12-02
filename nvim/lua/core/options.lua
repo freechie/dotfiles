@@ -11,7 +11,7 @@ opt.termguicolors = true
 opt.showmode = false
 opt.splitright = true
 opt.splitbelow = true
-opt.wrap = false
+opt.wrap = true
 
 opt.ignorecase = true
 opt.smartcase = true
@@ -34,7 +34,7 @@ opt.list = true
 opt.listchars = { tab = "» ", trail = "·", nbsp = "␣" }
 
 opt.scrolloff = 8
-opt.sidescrolloff = 8
+opt.sidescrolloff = 0
 
 vim.api.nvim_create_autocmd("FileType", {
 	pattern = "python",

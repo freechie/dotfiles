@@ -117,12 +117,16 @@ From an elevated PowerShell:
 choco install SourceCodePro nerd-fonts-FiraCode -y
 ```
 
-`emacs/.spacemacs` is shared. `emacs/local.el` loads `emacs/darwin.el` or
-`emacs/windows.el`. The macOS file keeps the Org paths under `/Users/what`
-and lets `auto-dark` pick the Mac detector. The Windows file sets the smaller
-font, package quickstart, the Org reinstall guard, frame resize, and
-`auto-dark` with the Windows registry. Quit Emacs and start it again after
-changing those. `SPC q R` does not reread early frame setup.
+`emacs/.spacemacs` is shared. It turns on `package-quickstart`.
+`emacs/local.el` loads `emacs/darwin.el` or `emacs/windows.el`. Both of
+those load Org descriptors before the layer load, because quickstart
+does not fill `package-alist` and Spacemacs would otherwise reinstall
+Org on every startup. The macOS file keeps the Org paths under
+`/Users/what` and enables `auto-dark` with osascript polling so a tty/`e`
+daemon follows System Settings without a GUI frame. The Windows file sets
+the smaller font, frame resize, and `auto-dark` with the Windows registry.
+Quit Emacs and start it again after changing those. `SPC q R` does not
+reread early frame setup.
 
 `~/.emacs.d` is the Spacemacs `develop` clone. `emacs/windows-early-init.el`
 is appended to its `early-init.el` by `./install.ps1`, because Emacs reads

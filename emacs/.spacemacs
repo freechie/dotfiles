@@ -24,7 +24,8 @@ This function should only modify configuration layer settings."
 
    ;; If non-nil then Spacemacs will ask for confirmation before installing
    ;; a layer lazily. (default t)
-   dotspacemacs-ask-for-lazy-installation t
+   ;; Language layers load on the first matching file without a prompt.
+   dotspacemacs-ask-for-lazy-installation nil
 
    ;; List of additional paths where to look for configuration layers.
    ;; Paths must have a trailing slash (i.e. "~/.mycontribs/")
@@ -32,28 +33,15 @@ This function should only modify configuration layer settings."
 
    ;; List of configuration layers to load.
    dotspacemacs-configuration-layers
-   '(ruby
-     octave
-     html
-     ;; ----------------------------------------------------------------
-     ;; Example of useful layers you may want to use right away.
-     ;; Uncomment some layer names and press `SPC f e R' (Vim style) or
-     ;; `M-m f e R' (Emacs style) to install them.
-     ;; ----------------------------------------------------------------
+   '(;; ruby, octave, html, emacs-lisp, c-c++, lua, and python are not
+     ;; listed here. user-init loads each one on the first matching file
+     ;; and does not write it back into this file.
      auto-completion
      better-defaults
-     emacs-lisp
-     games
      helm
      markdown
-     c-c++
-     lua
      multiple-cursors
      org
-     (python :variables
-             python-backend 'lsp
-             python-lsp-server 'pyright
-             python-test-runner 'pytest)
      (shell :variables
             shell-default-shell 'ghostel
             shell-default-position 'bottom)
@@ -90,7 +78,9 @@ This function should only modify configuration layer settings."
    ;; installs only the used packages but won't delete unused ones. `all'
    ;; installs *all* packages supported by Spacemacs and never uninstalls them.
    ;; (default is `used-only')
-   dotspacemacs-install-packages 'used-only))
+   ;; Language layers are absent from the startup list. Keep their packages
+   ;; so the next boot does not uninstall them before the first file opens.
+   dotspacemacs-install-packages 'used-but-keep-unused))
 
 (defun dotspacemacs/init ()
   "Initialization:
@@ -180,7 +170,7 @@ It should only modify the values of Spacemacs settings."
    dotspacemacs-startup-lists '((recents . 5)
                                 (projects . 7))
 
-   ;; True if the home buffer should respond to resize events. (default t)
+   ;; True if the home buffer should respond to rsize events. (default t)
    dotspacemacs-startup-buffer-responsive t
 
    ;; Show numbers before the startup list lines. (default t)
@@ -362,12 +352,12 @@ It should only modify the values of Spacemacs settings."
    ;; installed packages.
    ;; Refer to the FAQ.org "package-quickstart" section for details.
    ;; (default nil)
-   dotspacemacs-enable-package-quickstart nil
+   dotspacemacs-enable-package-quickstart t
 
    ;; If non-nil a progress bar is displayed when spacemacs is loading. This
    ;; may increase the boot time on some systems and emacs builds, set it to
    ;; nil to boost the loading time. (default t)
-   dotspacemacs-loading-progress-bar t
+   dotspacemacs-loading-progress-bar nil
 
    ;; If non-nil the frame is fullscreen when Emacs starts up. (default nil)
    ;; (Emacs 24.4+ only)
@@ -591,12 +581,73 @@ emacsclient has already opened COMMIT_EDITMSG in `fundamental-mode'."
     (add-hook 'git-commit-setup-hook #'git-commit-setup-flyspell)
     (global-git-commit-mode 1)))
 
+(defvar dotfiles/lazy-language-layers
+  '((python :variables
+            python-backend 'lsp
+            python-lsp-server 'pyright
+            python-test-runner 'pytest)
+    ruby
+    octave
+    html
+    emacs-lisp
+    (c-c++ :variables
+           c-c++-backend 'lsp-clangd)
+    lua)
+  "Language layers enabled on first use, not at startup.")
+
+(defvar dotfiles/ensuring-language-layer nil)
+
+(defun dotfiles/lazy-language-layer-spec (layer-name)
+  "Return the configured spec for LAYER-NAME."
+  (or (cl-find-if (lambda (spec)
+                    (eq (if (listp spec) (car spec) spec) layer-name))
+                  dotfiles/lazy-language-layers)
+      layer-name))
+
+(defun dotfiles/add-layer-for-session (layer-name)
+  "Enable LAYER-NAME until this Emacs process exits.
+Spacemacs otherwise inserts the layer into this file."
+  (unless (configuration-layer/layer-used-p layer-name)
+    (add-to-list 'dotspacemacs-configuration-layers
+                 (dotfiles/lazy-language-layer-spec layer-name))
+    t))
+
+(defun dotfiles/ensure-language-layer (layer-name)
+  "Load LAYER-NAME once per Emacs process.
+`auto-layer.el' does not cover `c-c++' or `emacs-lisp'.
+Loading the layer switches to the Spacemacs buffer. Font Lock
+then starts there, and the file that triggered the load stays
+unhighlighted. Return to that file before running its major mode
+again."
+  (when (and (not dotfiles/ensuring-language-layer)
+             (not (configuration-layer/layer-used-p layer-name)))
+    (let ((dotfiles/ensuring-language-layer t)
+          (mode major-mode)
+          (buffer (current-buffer))
+          (frame (selected-frame)))
+      (when (dotspacemacs/add-layer layer-name)
+        (let (spacemacs-sync-packages)
+          (configuration-layer/load))
+        (when (frame-live-p frame)
+          (select-frame frame))
+        (when (buffer-live-p buffer)
+          (with-current-buffer buffer
+            (when (eq major-mode mode)
+              (funcall mode))))))))
+
 (defun dotspacemacs/user-init ()
   "Initialization for user code:
 This function is called immediately after `dotspacemacs/init', before layer
 configuration.
 It is mostly for variables that should be set before packages are loaded.
 If you are unsure, try setting them in `dotspacemacs/user-config' first."
+  (advice-add 'dotspacemacs/add-layer :override #'dotfiles/add-layer-for-session)
+  (dolist (pair '((c-mode-hook . c-c++)
+                  (c++-mode-hook . c-c++)
+                  (emacs-lisp-mode-hook . emacs-lisp)))
+    (let ((hook (car pair))
+          (layer (cdr pair)))
+      (add-hook hook (lambda () (dotfiles/ensure-language-layer layer)))))
   ;; emacs/local.el loads emacs/darwin.el or emacs/windows.el.
   ;; Windows font, quickstart, and frame settings must be set here, before
   ;; Spacemacs applies the default font and installs packages.
@@ -613,6 +664,8 @@ This function is called at the very end of Spacemacs startup, after layer
 configuration.
 Put your configuration code here, except for variables that should be set
 before packages are loaded."
+  (with-eval-after-load 'dired
+    (define-key dired-mode-map (kbd "<mouse-2>") #'dired-mouse-find-file))
   ;; The home buffer runs a button on mouse-down and ignores mouse-up so a
   ;; press and a release do not both fire. Rex delivers the release only.
   (defun dotfiles/spacemacs-buffer-mouse-1 (event)
@@ -695,7 +748,10 @@ before packages are loaded."
                 (not (eq (cdr entry) 'objc-mode))))
          auto-mode-alist))
   (add-to-list 'auto-mode-alist '("\\.m\\'" . objc-mode))
-  (add-hook 'objc-mode-hook #'lsp)
+  (add-hook 'objc-mode-hook
+            (lambda()
+              (when (fboundp 'lsp)
+                (lsp))))
   ;; clangd adds an #include for whatever header defines a completed
   ;; symbol, even internal ones like <_time.h>.
   (setq lsp-clients-clangd-args
@@ -720,7 +776,48 @@ before packages are loaded."
             #'dotfiles/lsp-newline-leave-point-after-indent)
   ;; "fd" leaves insert mode, which eats the letters in "fd" while typing.
   (with-eval-after-load 'evil-escape
-    (evil-escape-mode -1)))
+    (evil-escape-mode -1))
+  ;; A horizontal trackpad fling calls `scroll-left' with no upper bound.
+  ;; Emacs will scroll thousands of columns past the end of every line.
+  ;; The window is then only truncation markers, and the fling back has to
+  ;; cover that whole distance. Stop at the longest line actually on screen.
+  (defun dotfiles/window-hscroll-limit (window)
+    "Return the furthest WINDOW should scroll horizontally.
+Nil when the visible lines are not known yet. Zero when they fit."
+    (let ((max-col 0)
+          (seen nil))
+      (with-current-buffer (window-buffer window)
+        (save-excursion
+          (goto-char (window-start window))
+          (let ((end (window-end window))
+                (lines (max 1 (window-body-height window))))
+            (when (and end (< end (point)))
+              (setq end nil))
+            (while (and (not (eobp))
+                        (> lines 0)
+                        (or (not end) (< (point) end)))
+              (setq seen t)
+              (end-of-line)
+              (setq max-col (max max-col (current-column)))
+              (forward-line 1)
+              (setq lines (1- lines))))))
+      (when seen
+        (max 0 (- max-col (window-max-chars-per-line window))))))
+  (defun dotfiles/clamp-hscroll ()
+    "Keep horizontal scroll inside the text on screen."
+    (dolist (window (window-list nil 'no-minibuf))
+      (when (and (window-live-p window)
+                 (> (window-hscroll window) 0))
+        (let ((limit (dotfiles/window-hscroll-limit window)))
+          (when (and limit (> (window-hscroll window) limit))
+            (with-selected-window window
+              ;; An interactive scroll pins a minimum. Clear that pin,
+              ;; or the next redisplay puts the window back out past the text.
+              (set-window-hscroll window 0)
+              (scroll-right 0 t)
+              (unless (zerop limit)
+                (set-window-hscroll window limit))))))))
+  (add-hook 'post-command-hook #'dotfiles/clamp-hscroll 90))
 
 
 ;; Do not write anything past this comment. This is where Emacs will
@@ -803,7 +900,10 @@ This function is called at the very end of Spacemacs initialization."
                  vmd-mode volatile-highlights vundo web-beautify
                  web-completion-data web-mode wgrep white-sand-theme winum
                  writeroom-mode ws-butler yaml yapfify yasnippet zen-and-art-theme
-                 zenburn-theme zonokai-emacs)))
+                 zenburn-theme zonokai-emacs))
+   '(warning-suppress-log-types
+     '((spacemacs delete-current-file-key-bindings-change)
+       (spacemacs delete-current-file-key-bindings-change))))
   (custom-set-faces
    ;; custom-set-faces was added by Custom.
    ;; If you edit it by hand, you could mess it up, so be careful.
