@@ -63,7 +63,7 @@ This function should only modify configuration layer settings."
    ;; `dotspacemacs/user-config'. To use a local version of a package, use the
    ;; `:location' property: '(your-package :location "~/path/to/your-package/")
    ;; Also include the dependencies as they will not be resolved automatically.
-   dotspacemacs-additional-packages '(auto-dark)
+   dotspacemacs-additional-packages '(auto-dark diredfl)
 
    ;; A list of packages that cannot be updated.
    dotspacemacs-frozen-packages '()
@@ -80,7 +80,12 @@ This function should only modify configuration layer settings."
    ;; (default is `used-only')
    ;; Language layers are absent from the startup list. Keep their packages
    ;; so the next boot does not uninstall them before the first file opens.
-   dotspacemacs-install-packages 'used-but-keep-unused))
+   dotspacemacs-install-packages 'used-but-keep-unused)
+  ;; `configuration-layer/load' calls this function again and would drop a
+  ;; language layer enabled for this process only. Put those specs back.
+  (when (boundp 'dotfiles/session-language-layers)
+    (dolist (spec (reverse dotfiles/session-language-layers))
+      (add-to-list 'dotspacemacs-configuration-layers spec))))
 
 (defun dotspacemacs/init ()
   "Initialization:
@@ -597,6 +602,9 @@ emacsclient has already opened COMMIT_EDITMSG in `fundamental-mode'."
 
 (defvar dotfiles/ensuring-language-layer nil)
 
+(defvar dotfiles/session-language-layers nil
+  "Language layer specs enabled for this Emacs process only.")
+
 (defun dotfiles/lazy-language-layer-spec (layer-name)
   "Return the configured spec for LAYER-NAME."
   (or (cl-find-if (lambda (spec)
@@ -606,10 +614,13 @@ emacsclient has already opened COMMIT_EDITMSG in `fundamental-mode'."
 
 (defun dotfiles/add-layer-for-session (layer-name)
   "Enable LAYER-NAME until this Emacs process exits.
-Spacemacs otherwise inserts the layer into this file."
+Spacemacs otherwise inserts the layer into this file.
+`dotspacemacs/layers' rebuilds the layer list on every load, so the
+spec is kept in `dotfiles/session-language-layers' and put back there."
   (unless (configuration-layer/layer-used-p layer-name)
-    (add-to-list 'dotspacemacs-configuration-layers
-                 (dotfiles/lazy-language-layer-spec layer-name))
+    (let ((spec (dotfiles/lazy-language-layer-spec layer-name)))
+      (cl-pushnew spec dotfiles/session-language-layers :test #'equal)
+      (add-to-list 'dotspacemacs-configuration-layers spec))
     t))
 
 (defun dotfiles/ensure-language-layer (layer-name)
@@ -617,13 +628,14 @@ Spacemacs otherwise inserts the layer into this file."
 `auto-layer.el' does not cover `c-c++' or `emacs-lisp'.
 Loading the layer switches to the Spacemacs buffer. Font Lock
 then starts there, and the file that triggered the load stays
-unhighlighted. Return to that file before running its major mode
-again."
+unhighlighted. Show that file again and run its major mode there.
+A load that leaves the file in `fundamental-mode' runs the mode again."
   (when (and (not dotfiles/ensuring-language-layer)
              (not (configuration-layer/layer-used-p layer-name)))
     (let ((dotfiles/ensuring-language-layer t)
           (mode major-mode)
           (buffer (current-buffer))
+          (window (selected-window))
           (frame (selected-frame)))
       (when (dotspacemacs/add-layer layer-name)
         (let (spacemacs-sync-packages)
@@ -631,8 +643,14 @@ again."
         (when (frame-live-p frame)
           (select-frame frame))
         (when (buffer-live-p buffer)
+          (cond
+           ((window-live-p window)
+            (set-window-buffer window buffer)
+            (select-window window))
+           (t
+            (pop-to-buffer buffer)))
           (with-current-buffer buffer
-            (when (eq major-mode mode)
+            (when (memq major-mode (list mode 'fundamental-mode))
               (funcall mode))))))))
 
 (defun dotspacemacs/user-init ()
@@ -644,7 +662,8 @@ If you are unsure, try setting them in `dotspacemacs/user-config' first."
   (advice-add 'dotspacemacs/add-layer :override #'dotfiles/add-layer-for-session)
   (dolist (pair '((c-mode-hook . c-c++)
                   (c++-mode-hook . c-c++)
-                  (emacs-lisp-mode-hook . emacs-lisp)))
+                  (emacs-lisp-mode-hook . emacs-lisp)
+                  (python-mode-hook . python)))
     (let ((hook (car pair))
           (layer (cdr pair)))
       (add-hook hook (lambda () (dotfiles/ensure-language-layer layer)))))
@@ -665,7 +684,10 @@ configuration.
 Put your configuration code here, except for variables that should be set
 before packages are loaded."
   (with-eval-after-load 'dired
-    (define-key dired-mode-map (kbd "<mouse-2>") #'dired-mouse-find-file))
+    (define-key dired-mode-map (kbd "<mouse-2>") #'dired-mouse-find-file)
+    ;; Permissions, sizes, dates, and suffixes use the theme's diredfl faces.
+    (when (require 'diredfl nil t)
+      (diredfl-global-mode 1)))
   ;; The home buffer runs a button on mouse-down and ignores mouse-up so a
   ;; press and a release do not both fire. Rex delivers the release only.
   (defun dotfiles/spacemacs-buffer-mouse-1 (event)
@@ -748,6 +770,19 @@ before packages are loaded."
                 (not (eq (cdr entry) 'objc-mode))))
          auto-mode-alist))
   (add-to-list 'auto-mode-alist '("\\.m\\'" . objc-mode))
+  (defun dotfiles/prefer-python-mode ()
+    "Let Emacs `python-mode' own .py files.
+The Spacemacs lazy rule loads the layer in the home buffer and
+leaves the file in `fundamental-mode'."
+    (setq auto-mode-alist
+          (seq-remove
+           (lambda (entry)
+             (equal (car entry) "\\(\\.py\\'\\)"))
+           auto-mode-alist))
+    (add-to-list 'auto-mode-alist '("\\.py\\'" . python-mode)))
+  (dotfiles/prefer-python-mode)
+  (add-hook 'configuration-layer-post-load-hook
+            #'dotfiles/prefer-python-mode)
   (add-hook 'objc-mode-hook
             (lambda()
               (when (fboundp 'lsp)
