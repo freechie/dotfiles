@@ -724,3 +724,14 @@ EOF
   [ "$status" -eq 0 ]
   [[ "$output" == *"='echo aliased'"* ]]
 }
+
+@test "zshrc registers terminal mode reset precmd hook" {
+  run zsh -c '
+    source .zshrc 2>/dev/null
+    source .zshrc 2>/dev/null
+    print -r -- "${#precmd_functions[(R)_dotfiles_reset_terminal_modes]}"
+    print -r -- "${precmd_functions[(r)_dotfiles_reset_terminal_modes]}"
+  '
+  [ "$status" -eq 0 ]
+  [[ "$output" == *"_dotfiles_reset_terminal_modes"* ]]
+}

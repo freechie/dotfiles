@@ -32,3 +32,10 @@ if [[ -f "$DOTFILES_ROOT/.fzf.zsh" ]]; then
 elif command -v fzf >/dev/null 2>&1; then
   source <(fzf --zsh)
 fi
+
+# Clear leaked mouse tracking after TUI exits.
+_dotfiles_reset_terminal_modes() {
+  [[ -t 1 ]] && printf '\e[?1000l\e[?1002l\e[?1003l\e[?1006l'
+}
+autoload -Uz add-zsh-hook
+add-zsh-hook precmd _dotfiles_reset_terminal_modes

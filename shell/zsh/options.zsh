@@ -9,3 +9,6 @@ zstyle ':completion:*' matcher-list \
   'r:|=*' \
   'l:|=* r:|=*'
 zstyle ':completion:*' special-dirs true
+
+# Freeze healthy TTY termios so TUI exits cannot leave raw mode (-onlcr).
+[[ -o interactive && -t 0 ]] && { ttyctl -u; stty onlcr echo icanon 2>/dev/null; ttyctl -f; }
