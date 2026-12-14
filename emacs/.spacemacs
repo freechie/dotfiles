@@ -74,7 +74,6 @@ This function should only modify configuration layer settings."
      dap-mode
      disaster
      eat
-     emr
      esh-help
      eshell-prompt-extras
      eshell-z
