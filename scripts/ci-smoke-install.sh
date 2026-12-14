@@ -61,13 +61,6 @@ smoke_shell_startup() {
     bash -lc 'command -v nvim >/dev/null'
 }
 
-smoke_tmux_startup() {
-    local socket="ci_smoke_$$"
-    local tmux_tmpdir
-    tmux_tmpdir="$(mktemp -d /tmp/dotfiles-tmux.XXXXXX)"
-    TMUX_TMPDIR="$tmux_tmpdir" tmux -L "$socket" -f "$HOME/.tmux.conf" start-server \; show -g prefix \; kill-server >/dev/null
-}
-
 smoke_nvim_startup() {
     DOTFILES_CI_SMOKE_NVIM=1 nvim --headless '+quitall'
 }
@@ -75,7 +68,6 @@ smoke_nvim_startup() {
 smoke_startup() {
     nvim --version | head -n 1
     smoke_shell_startup
-    smoke_tmux_startup
     smoke_nvim_startup
 }
 
@@ -123,7 +115,6 @@ untap_homebrew_tap_if_present() {
 
 assert_core_tools() {
     command -v zsh
-    command -v tmux
     command -v nvim
 }
 

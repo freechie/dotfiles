@@ -7,7 +7,7 @@
 [![Windows](https://img.shields.io/badge/Windows-supported-0078D4?logo=windows&logoColor=white)](https://learn.microsoft.com/windows/)
 
 Terminal-focused dotfiles for macOS, Ubuntu/Linux, and Windows PowerShell.
-Includes Zsh, Bash, tmux, Neovim, Spacemacs, Ghostty, Starship, Git config,
+Includes Zsh, Bash, Neovim, Spacemacs, Ghostty, Starship, Git config,
 installer scripts, and CI checks.
 
 ## Install
@@ -36,7 +36,7 @@ cd $HOME\dotfiles
 ```
 
 `install.ps1` links Neovim, Starship, Spacemacs, and the PowerShell profile.
-It installs the Windows editor and CLI packages with winget. Zsh, tmux, and
+It installs the Windows editor and CLI packages with winget. Zsh and
 Ghostty are left for macOS and Ubuntu. `.gitconfig` is not linked because it
 turns on commit signing with a macOS key path.
 
@@ -102,7 +102,7 @@ eza, lazygit, and Node with winget, then links:
 - the PowerShell profile
 
 `.gitconfig` stays unlinked. Its commit signing key is a macOS path. Zsh,
-tmux, and Ghostty stay on macOS and Ubuntu.
+Ghostty stay on macOS and Ubuntu.
 
 Neovim parser builds use MinGW. Set the user `CC` variable to the full path of
 `x86_64-w64-mingw32-gcc.exe` from the WinLibs package. Neovim must find
@@ -140,7 +140,6 @@ macOS and Ubuntu keep `starship.toml`, with the short hostname from `[custom.hos
 ## What Is Managed
 
 - Shell: `.zshrc`, `.bash_profile`, shared modules in `shell/`
-- tmux: `.tmux.conf`, platform overrides in `tmux/`
 - Neovim: `nvim/`, plugin pins in `nvim/lazy-lock.json`
 - Spacemacs: `emacs/.spacemacs` (linked to `~/.spacemacs`). `emacs/local.el` loads `emacs/darwin.el` on macOS and `emacs/windows.el` on Windows. `~/.emacs.d` is a clone of develop. `~/.spacemacs.env` stays machine-local.
 - Ghostty: platform configs in `ghostty/`
@@ -197,9 +196,6 @@ SHA256 together in `config/toolchain.sh`.
 
 ## Key Commands
 
-- `ta`: attach to or create a tmux session
-- `Prefix + I`: install tmux plugins
-- `Prefix + r`: reload tmux config
 - `<Space>`: Neovim leader key
 - `<Leader>ff`: find files
 - `<Leader>fg`: live grep

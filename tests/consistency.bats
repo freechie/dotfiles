@@ -38,7 +38,6 @@
 @test "all install entrypoints referenced by install.sh exist in repo" {
   local expected=(
     ".zshrc"
-    ".tmux.conf"
     ".bash_profile"
     ".fzf.zsh"
     ".gitconfig"
@@ -54,9 +53,6 @@
     "platforms/macos/starship.toml"
     "platforms/ubuntu/starship.toml"
     "platforms/windows/starship.toml"
-    "tmux/common.conf"
-    "tmux/macos.conf"
-    "tmux/linux.conf"
     "emacs/.spacemacs"
     "emacs/local.el"
     "emacs/darwin.el"
@@ -218,8 +214,6 @@
   grep -q '@test "installed macOS bash entrypoint bootstraps from symlinked home"' tests/bootstrap_e2e.bats
   grep -q '@test "installed linux bash entrypoint bootstraps from symlinked home"' tests/bootstrap_e2e.bats
 
-  grep -q '@test "installed tmux config parses after install"' tests/bootstrap_e2e.bats
-  grep -q '@test "installed linux tmux config parses after install"' tests/bootstrap_e2e.bats
 
   grep -q '@test "installed neovim config loads headless with stub lazy bootstrap"' tests/bootstrap_e2e.bats
   grep -q '@test "installed linux neovim config loads headless with stub lazy bootstrap"' tests/bootstrap_e2e.bats
@@ -283,9 +277,6 @@
   grep -q "shell/zsh/entrypoint.zsh" platforms/ubuntu/.zshrc
   grep -q "shell/bash/entrypoint.bash" platforms/macos/.bash_profile
   grep -q "shell/bash/entrypoint.bash" platforms/ubuntu/.bash_profile
-  grep -q "source-file ~/.tmux/common.conf" .tmux.conf
-  grep -q "source-file ~/.tmux/macos.conf" .tmux.conf
-  grep -q "source-file ~/.tmux/linux.conf" .tmux.conf
   grep -q 'dotfiles_platform' shell/bash/profile.bash
   grep -q 'shell/bash/common.bash' shell/bash/profile.bash
   grep -q 'shell/bash/macos.bash' shell/bash/profile.bash
@@ -397,7 +388,6 @@
 @test "installer shallow-clones managed git plugin repositories" {
   grep -Fq 'git clone --depth=1 https://github.com/ohmyzsh/ohmyzsh.git "$omz_dir"' install.sh
   grep -Fq 'git clone --depth=1 "$repo_url" "$plugin_dir"' install.sh
-  grep -Fq 'git clone --depth=1 https://github.com/tmux-plugins/tpm "$tpm_dir"' install.sh
   grep -Fq 'git clone --depth=1 --branch "$DOTFILES_SPACEMACS_BRANCH"' install.sh
   grep -Fq '"--depth=1",' nvim/lua/core/lazy.lua
 }

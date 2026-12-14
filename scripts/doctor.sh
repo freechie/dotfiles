@@ -53,7 +53,6 @@ expected_link_target() {
     case "$path" in
         ".zshrc") printf '%s\n' "$repo_root/platforms/$platform_dir/.zshrc" ;;
         ".bash_profile") printf '%s\n' "$repo_root/platforms/$platform_dir/.bash_profile" ;;
-        ".tmux.conf") printf '%s\n' "$repo_root/.tmux.conf" ;;
         ".config/nvim") printf '%s\n' "$repo_root/nvim" ;;
         ".config/starship.toml") printf '%s\n' "$repo_root/platforms/$platform_dir/starship.toml" ;;
         ".spacemacs") printf '%s\n' "$repo_root/emacs/.spacemacs" ;;

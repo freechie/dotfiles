@@ -4,13 +4,6 @@ if dotfiles_is_macos; then
   ic() { builtin cd ~/Library/Mobile\ Documents/com~apple~CloudDocs; }
 fi
 
-ta() {
-  if tmux has-session 2>/dev/null; then
-    tmux attach-session -t "$(tmux list-sessions -F '#S' | head -n 1)"
-  else
-    tmux new-session
-  fi
-}
 
 nom() {
     local config

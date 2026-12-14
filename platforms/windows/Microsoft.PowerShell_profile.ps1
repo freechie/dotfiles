@@ -1,5 +1,5 @@
 # PowerShell entry for this dotfiles repo.
-# Zsh, Bash, tmux, and Ghostty stay on macOS and Ubuntu.
+# Zsh, Bash, and Ghostty stay on macOS and Ubuntu.
 
 if (-not $env:HOME) {
     $env:HOME = $env:USERPROFILE

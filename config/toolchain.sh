@@ -2,7 +2,7 @@
 # shellcheck shell=bash disable=SC2034
 
 DOTFILES_APT_PACKAGES=(
-    git curl zsh tmux fzf ripgrep fd-find bat xclip
+    git curl zsh fzf ripgrep fd-find bat xclip
     build-essential zoxide eza zsh-autosuggestions zsh-syntax-highlighting
     python3 python3-venv python3-pip
     nodejs npm ruby-full golang-go clangd
@@ -12,15 +12,15 @@ DOTFILES_APT_PACKAGES=(
 
 DOTFILES_BREW_REQUIRED_PACKAGES=(
     neovim node php composer lua luarocks go ruby
-    tmux ripgrep fd eza fzf shellcheck starship openjdk
+    ripgrep fd eza fzf shellcheck starship openjdk
 )
 
 DOTFILES_LINUX_VERIFY_TOOLS=(
-    zsh tmux tree-sitter node npm ruby go php composer javac luarocks
+    zsh tree-sitter node npm ruby go php composer javac luarocks
 )
 
 DOTFILES_MACOS_VERIFY_TOOLS=(
-    brew zsh tmux nvim lua
+    brew zsh nvim lua
 )
 
 DOTFILES_MIN_VERSION_nvim="0.12.1"
@@ -90,7 +90,6 @@ DOTFILES_EMACS_PLUS_FORMULA="emacs-plus@31"
 DOTFILES_VERIFY_LINKS_COMMON=(
     ".zshrc"
     ".bash_profile"
-    ".tmux.conf"
     ".config/nvim"
     ".config/starship.toml"
     ".spacemacs"

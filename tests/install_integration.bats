@@ -210,8 +210,6 @@ EOF
 
   [ -L "$HOME/.zshrc" ]
   [[ "$(readlink "$HOME/.zshrc")" == "$dir/platforms/macos/.zshrc" ]]
-  [ -L "$HOME/.tmux.conf" ]
-  [[ "$(readlink "$HOME/.tmux.conf")" == "$dir/.tmux.conf" ]]
   [ -L "$HOME/.bash_profile" ]
   [[ "$(readlink "$HOME/.bash_profile")" == "$dir/platforms/macos/.bash_profile" ]]
   [ -L "$HOME/.fzf.zsh" ]
@@ -343,7 +341,7 @@ EOF
   [ "$status" -eq 0 ]
   [[ "$output" == *"Skipping Homebrew on Linux."* ]]
   [[ "$output" == *"Mock apt-get update"* ]]
-  [[ "$output" == *"Mock apt-get install -y git curl zsh tmux fzf ripgrep fd-find bat xclip build-essential zoxide eza zsh-autosuggestions zsh-syntax-highlighting python3 python3-venv python3-pip nodejs npm ruby-full golang-go clangd php-cli php-mbstring php-xml composer default-jdk luarocks locales texlive-latex-base"* ]]
+  [[ "$output" == *"Mock apt-get install -y git curl zsh fzf ripgrep fd-find bat xclip build-essential zoxide eza zsh-autosuggestions zsh-syntax-highlighting python3 python3-venv python3-pip nodejs npm ruby-full golang-go clangd php-cli php-mbstring php-xml composer default-jdk luarocks locales texlive-latex-base"* ]]
   [[ "$output" == *"Installing pinned Neovim 0.12.2 from upstream release (nvim-linux-x86_64.tar.gz)"* ]]
   [[ "$output" == *"Mock curl https://github.com/neovim/neovim/releases/download/v0.12.2/nvim-linux-x86_64.tar.gz"* ]]
   [[ "$output" == *"Mock tar extracted Neovim to "* ]]

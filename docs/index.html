@@ -25,7 +25,7 @@
 
     <main id="main">
       <h1>Dotfiles</h1>
-      <p class="lead">Daily commands from this repo. Zsh, Git, tmux, Neovim, Ghostty, and Spacemacs.</p>
+      <p class="lead">Daily commands from this repo. Zsh, Git, Neovim, Ghostty, and Spacemacs.</p>
 
       <section>
         <h2>Shell</h2>
@@ -39,7 +39,6 @@
           <li><code>mkcd DIR</code><p class="item-meta">Create a directory and enter it.</p></li>
           <li><code>fff</code><p class="item-meta">Open the fff MCP file manager.</p></li>
           <li><code>reload</code><p class="item-meta">Source ~/.zshrc in this shell.</p></li>
-          <li><code>ta</code><p class="item-meta">Attach to the first tmux session, or start one.</p></li>
           <li><code>update</code><p class="item-meta">macOS: system, Homebrew, and Conda base/Navigator. Linux: apt and Conda base/Navigator.</p></li>
           <li><code>bbu</code><p class="item-meta">Write Brewfile.snapshot. It does not edit the tracked Brewfiles.</p></li>
           <li><code>gscan [since] [limit]</code><p class="item-meta">Summarize repo churn, authors, bug hotspots, velocity, and firefighting signals.</p></li>
@@ -133,7 +132,7 @@
           <li><span><kbd>gd</kbd> / <kbd>gr</kbd> / <kbd>K</kbd></span><p class="item-meta">LSP definition, references, or hover documentation.</p></li>
           <li><span><kbd>Space ca</kbd> / <kbd>Space rn</kbd></span><p class="item-meta">LSP code action or symbol rename.</p></li>
           <li><span><kbd>[d</kbd> / <kbd>]d</kbd></span><p class="item-meta">Previous or next diagnostic.</p></li>
-          <li><span><kbd>Ctrl-h</kbd> <kbd>j</kbd> <kbd>k</kbd> <kbd>l</kbd></span><p class="item-meta">Move between Neovim windows and tmux panes.</p></li>
+          <li><span><kbd>Ctrl-h</kbd> <kbd>j</kbd> <kbd>k</kbd> <kbd>l</kbd></span><p class="item-meta">Move between Neovim windows.</p></li>
           <li><kbd>Ctrl-\</kbd><p class="item-meta">Toggle the floating terminal.</p></li>
           <li><kbd>Space Space</kbd><p class="item-meta">Clear the search highlight.</p></li>
         </ul>
@@ -154,7 +153,6 @@
         <h2>Tmux</h2>
         <p class="lead">Prefix is <code>Ctrl-a</code>.</p>
         <ul class="items">
-          <li><kbd>C-a r</kbd><p class="item-meta">Reload ~/.tmux.conf.</p></li>
           <li><kbd>C-a |</kbd><p class="item-meta">Split right, in the current directory.</p></li>
           <li><kbd>C-a -</kbd><p class="item-meta">Split down, in the current directory.</p></li>
           <li><kbd>C-a c</kbd><p class="item-meta">New window in the current directory.</p></li>
@@ -163,7 +161,6 @@
           <li><kbd>C-a m</kbd><p class="item-meta">Zoom the current pane.</p></li>
           <li><span><kbd>C-a H</kbd> <kbd>J</kbd> <kbd>K</kbd> <kbd>L</kbd></span><p class="item-meta">Resize the pane by 5 cells.</p></li>
           <li><kbd>C-a C-j</kbd><p class="item-meta">fzf list of other sessions.</p></li>
-          <li><kbd>C-a I</kbd><p class="item-meta">Install tmux plugins with TPM.</p></li>
           <li><span><kbd>v</kbd> then <kbd>y</kbd></span><p class="item-meta">In copy mode, select and copy.</p></li>
         </ul>
       </section>

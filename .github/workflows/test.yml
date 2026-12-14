@@ -48,7 +48,7 @@ jobs:
       - name: Install lint dependencies
         run: |
           sudo apt-get update
-          sudo apt-get install -y bats shellcheck zsh tmux neovim lua5.4 emacs-nox
+          sudo apt-get install -y bats shellcheck zsh neovim lua5.4 emacs-nox
           sudo ln -sf /usr/bin/luac5.4 /usr/local/bin/luac
           export PATH="$HOME/.cargo/bin:$PATH"
           echo "$HOME/.cargo/bin" >> "$GITHUB_PATH"
@@ -94,14 +94,12 @@ jobs:
         if: runner.os == 'Linux'
         run: |
           sudo apt-get update
-          sudo apt-get install -y bats shellcheck zsh tmux neovim lua5.4 emacs-nox
+          sudo apt-get install -y bats shellcheck zsh neovim lua5.4 emacs-nox
           sudo ln -sf /usr/bin/luac5.4 /usr/local/bin/luac
 
       - name: Install dependencies (macOS)
         if: runner.os == 'macOS'
-        run: |
-          brew unlink openssl@1.1 2>/dev/null || true
-          brew install bats-core shellcheck tmux neovim lua
+        run: brew install bats-core shellcheck neovim lua
 
       - name: Run test suite
         run: DOTFILES_TEST_SKIP_SYNTAX=1 ./test.sh

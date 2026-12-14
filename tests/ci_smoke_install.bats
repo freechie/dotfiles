@@ -43,8 +43,6 @@ ln -snf "$repo/platforms/$platform_dir/starship.toml" "$HOME/.config/starship.to
 ln -snf "$repo/emacs/.spacemacs" "$HOME/.spacemacs"
 mkdir -p "$HOME/.spacemacs.d"
 ln -snf "$repo/emacs/local.el" "$HOME/.spacemacs.d/local.el"
-ln -snf "$repo/.tmux.conf" "$HOME/.tmux.conf"
-touch "$repo/.tmux.conf"
 if [ -n "$bin_dir" ]; then
   mkdir -p "$HOME/.local/bin"
   ln -snf "$bin_dir/nvim" "$HOME/.local/bin/nvim"
@@ -83,12 +81,6 @@ EOF
 exit 0
 EOF
   chmod +x "$bin_dir/zsh"
-
-  cat > "$bin_dir/tmux" <<'EOF'
-#!/usr/bin/env bash
-exit 0
-EOF
-  chmod +x "$bin_dir/tmux"
 
   cat > "$bin_dir/nvim" <<EOF
 #!/usr/bin/env bash

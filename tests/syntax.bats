@@ -107,28 +107,6 @@
   [ "$status" -eq 0 ]
 }
 
-@test "tmux.conf passes syntax check" {
-  if ! command -v tmux &> /dev/null; then
-    skip "tmux is not installed"
-  fi
-
-  local tmux_home="$BATS_TEST_TMPDIR/tmux-home"
-  mkdir -p "$tmux_home/.tmux"
-  ln -snf "$PWD/tmux/common.conf" "$tmux_home/.tmux/common.conf"
-  ln -snf "$PWD/tmux/macos.conf" "$tmux_home/.tmux/macos.conf"
-  ln -snf "$PWD/tmux/linux.conf" "$tmux_home/.tmux/linux.conf"
-  local tmux_tmpdir
-  tmux_tmpdir="$(mktemp -d /tmp/dotfiles-tmux.XXXXXX)"
-
-  # Start a temporary tmux server with the installed layout to check for parse errors
-  local socket="bats_tmux_$$"
-  run env HOME="$tmux_home" TMUX_TMPDIR="$tmux_tmpdir" tmux -L "$socket" -f .tmux.conf start-server \; kill-server
-  if [ "$status" -ne 0 ] && [[ "$output" == *"Operation not permitted"* ]]; then
-    skip "tmux socket creation blocked by sandbox"
-  fi
-  [ "$status" -eq 0 ]
-}
-
 @test "all Neovim and Rex lua files have valid syntax" {
   if ! command -v luac &> /dev/null; then
     skip "luac is not installed (install lua or luajit)"

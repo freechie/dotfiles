@@ -19,7 +19,6 @@ setup_doctor_links() {
 
   ln -snf "$PWD/platforms/$platform_dir/.zshrc" "$HOME/.zshrc"
   ln -snf "$PWD/platforms/$platform_dir/.bash_profile" "$HOME/.bash_profile"
-  ln -snf "$PWD/.tmux.conf" "$HOME/.tmux.conf"
   ln -snf "$PWD/nvim" "$HOME/.config/nvim"
   ln -snf "$PWD/platforms/$platform_dir/starship.toml" "$HOME/.config/starship.toml"
   ln -snf "$PWD/emacs/.spacemacs" "$HOME/.spacemacs"
@@ -34,7 +33,7 @@ setup_doctor_links() {
 
 setup_doctor_mocks() {
   local cmd
-  for cmd in brew zsh tmux lua ruby javac luarocks lldb; do
+  for cmd in brew zsh lua ruby javac luarocks lldb; do
     cat > "$MOCK_BIN/$cmd" <<'EOF'
 #!/usr/bin/env bash
 exit 0
@@ -105,12 +104,12 @@ EOF
   setup_doctor_links macos
   setup_doctor_mocks
   rm -f "$HOME/.zshrc"
-  ln -snf /dev/null "$HOME/.tmux.conf"
+  ln -snf /dev/null "$HOME/.bash_profile"
 
   run env HOME="$HOME" SHELL=/bin/zsh DOTFILES_PLATFORM=macos PATH="$MOCK_BIN:/usr/bin:/bin" bash ./scripts/doctor.sh --skip-nvim
   [ "$status" -eq 1 ]
   [[ "$output" == *"FAIL .zshrc is not a symlink"* ]]
-  [[ "$output" == *"FAIL .tmux.conf points to /dev/null"* ]]
+  [[ "$output" == *"FAIL .bash_profile points to /dev/null"* ]]
 }
 
 @test "doctor fails when a required tool is below minimum version" {

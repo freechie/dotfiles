@@ -446,7 +446,7 @@ MOCK
   [[ "$output" == *"Detected platform: Linux"* ]]
   [[ "$output" == *"Skip Homebrew on Linux"* ]]
   [[ "$output" == *"Ubuntu package install command:"* ]]
-  [[ "$output" == *"sudo apt-get update && sudo apt-get install -y git curl zsh tmux fzf ripgrep fd-find bat xclip build-essential zoxide eza zsh-autosuggestions zsh-syntax-highlighting python3 python3-venv python3-pip nodejs npm ruby-full golang-go clangd php-cli php-mbstring php-xml composer default-jdk luarocks locales texlive-latex-base"* ]]
+  [[ "$output" == *"sudo apt-get update && sudo apt-get install -y git curl zsh fzf ripgrep fd-find bat xclip build-essential zoxide eza zsh-autosuggestions zsh-syntax-highlighting python3 python3-venv python3-pip nodejs npm ruby-full golang-go clangd php-cli php-mbstring php-xml composer default-jdk luarocks locales texlive-latex-base"* ]]
   [[ "$output" == *"Install pinned Neovim release from upstream."* ]]
   [[ "$output" == *"Pinned Neovim 0.12.2 is installed separately from upstream into ~/.local."* ]]
   [[ "$output" == *"tree-sitter-cli is installed separately via Cargo."* ]]
@@ -515,13 +515,11 @@ MOCK
 
   # No symlinks should have been created
   [ ! -L "$HOME/.zshrc" ]
-  [ ! -L "$HOME/.tmux.conf" ]
 }
 
 @test "all install entrypoints exist in repo" {
   local expected=(
     ".zshrc"
-    ".tmux.conf"
     ".bash_profile"
     ".fzf.zsh"
     ".gitconfig"
@@ -537,9 +535,6 @@ MOCK
     "ghostty/config.macos"
     "ghostty/config.linux"
     "rex/init.lua"
-    "tmux/common.conf"
-    "tmux/macos.conf"
-    "tmux/linux.conf"
     "emacs/.spacemacs"
     "emacs/local.el"
     "emacs/darwin.el"

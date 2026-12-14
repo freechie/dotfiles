@@ -217,7 +217,7 @@ confirm_proceed() {
     echo "This script will:"
     echo "$step. Backup existing dotfiles to $olddir."
     ((step++))
-    echo "$step. Create symlinks for zsh, tmux, nvim, etc."
+    echo "$step. Create symlinks for zsh, nvim, etc."
     if dotfiles_is_macos; then
         echo "   Stage Rectangle Pro config for its next launch."
     fi
@@ -920,22 +920,6 @@ ensure_default_shell_is_zsh() {
     fi
 }
 
-install_tpm() {
-    local tpm_dir="$HOME/.tmux/plugins/tpm"
-
-    if skip_ci_smoke "Tmux Plugin Manager install"; then
-        return
-    fi
-
-    if [[ -d "$tpm_dir" ]]; then
-        echo "TPM is already installed."
-        return
-    fi
-
-    echo "Installing Tmux Plugin Manager (TPM)..."
-    run_cmd git clone --depth=1 https://github.com/tmux-plugins/tpm "$tpm_dir"
-}
-
 is_operator_home() {
     local user home
     user="$(id -un)"
@@ -1142,10 +1126,6 @@ build_link_specs() {
 
     link_specs=(
         "$platform_dir/.zshrc|$HOME/.zshrc|.zshrc in home directory"
-        ".tmux.conf|$HOME/.tmux.conf|.tmux.conf in home directory"
-        "tmux/common.conf|$HOME/.tmux/common.conf|tmux common config"
-        "tmux/macos.conf|$HOME/.tmux/macos.conf|tmux macOS config"
-        "tmux/linux.conf|$HOME/.tmux/linux.conf|tmux Linux config"
         "$platform_dir/.bash_profile|$HOME/.bash_profile|.bash_profile in home directory"
         ".fzf.zsh|$HOME/.fzf.zsh|.fzf.zsh in home directory"
         ".gitconfig|$HOME/.gitconfig|.gitconfig in home directory"
@@ -1366,7 +1346,6 @@ main() {
     run_deferred_error_step "hunkdiff install" install_hunkdiff
     run_deferred_error_step "Node.js Neovim host install" install_node_neovim_host
     run_deferred_error_step "Ruby Neovim host install" install_ruby_neovim_host
-    run_deferred_error_step "Tmux Plugin Manager install" install_tpm
     run_deferred_error_step "Spacemacs install" install_spacemacs
     run_deferred_error_step "emacs-plus PATH link" prefer_emacs_plus_on_path
     run_deferred_error_step "Emacs.app copy" install_macos_emacs_app

@@ -176,9 +176,6 @@ EOF
   run zsh -c "source .zshrc 2>$ZSHRC_STDERR; type mkcd"
   [[ "$output" == *"mkcd is a shell function"* ]]
 
-  run zsh -c "source .zshrc 2>$ZSHRC_STDERR; type ta"
-  [[ "$output" == *"ta is a shell function"* ]]
-
   run zsh -c "source .zshrc 2>$ZSHRC_STDERR; type _noarg_hl"
   [[ "$output" == *"_noarg_hl is a shell function"* ]]
 

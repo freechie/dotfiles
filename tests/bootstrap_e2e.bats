@@ -263,42 +263,6 @@ EOF
   [[ "$output" == *"icloud:missing"* ]]
 }
 
-@test "installed tmux config parses after install" {
-  if ! command -v tmux >/dev/null 2>&1; then
-    skip "tmux is not installed"
-  fi
-
-  run install_for_platform macos Darwin
-  [ "$status" -eq 0 ]
-
-  local socket="bats_tmux_e2e_$$"
-  local tmux_tmpdir
-  tmux_tmpdir="$(mktemp -d /tmp/dotfiles-tmux.XXXXXX)"
-  run env HOME="$HOME" DOTFILES_TEST_UNAME=Darwin TMUX_TMPDIR="$tmux_tmpdir" tmux -L "$socket" -f "$HOME/.tmux.conf" start-server \; show -g prefix \; kill-server
-  if [ "$status" -ne 0 ] && [[ "$output" == *"Operation not permitted"* ]]; then
-    skip "tmux socket creation blocked by sandbox"
-  fi
-  [ "$status" -eq 0 ]
-}
-
-@test "installed linux tmux config parses after install" {
-  if ! command -v tmux >/dev/null 2>&1; then
-    skip "tmux is not installed"
-  fi
-
-  run install_for_platform linux Linux
-  [ "$status" -eq 0 ]
-
-  local socket="bats_tmux_e2e_linux_$$"
-  local tmux_tmpdir
-  tmux_tmpdir="$(mktemp -d /tmp/dotfiles-tmux.XXXXXX)"
-  run env HOME="$HOME" DOTFILES_TEST_UNAME=Linux TMUX_TMPDIR="$tmux_tmpdir" tmux -L "$socket" -f "$HOME/.tmux.conf" start-server \; show -g prefix \; kill-server
-  if [ "$status" -ne 0 ] && [[ "$output" == *"Operation not permitted"* ]]; then
-    skip "tmux socket creation blocked by sandbox"
-  fi
-  [ "$status" -eq 0 ]
-}
-
 @test "installed neovim config loads headless with stub lazy bootstrap" {
   if ! command -v nvim >/dev/null 2>&1; then
     skip "nvim is not installed"
