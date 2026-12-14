@@ -246,8 +246,6 @@ confirm_proceed() {
     ((step++))
     echo "$step. Install Neovim host providers and runtime helpers."
     ((step++))
-    echo "$step. Install Tmux Plugin Manager (TPM)."
-    ((step++))
     echo "$step. Install Spacemacs and copy Emacs.app into /Applications when emacs-plus is present."
     ((step++))
     echo "$step. Bootstrap Neovim plugins, parsers, and Mason tooling."

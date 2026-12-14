@@ -200,7 +200,6 @@ MOCK
   [[ "$output" == *"Skipping hunkdiff install: CI smoke mode."* ]]
   [[ "$output" == *"Skipping Node.js Neovim host install: CI smoke mode."* ]]
   [[ "$output" == *"Skipping Ruby Neovim host install: CI smoke mode."* ]]
-  [[ "$output" == *"Skipping Tmux Plugin Manager install: CI smoke mode."* ]]
   [[ "$output" != *"Mock git clone"* ]]
   [[ "$output" != *"Mock npm install"* ]]
   [[ "$output" != *"Mock gem install"* ]]
