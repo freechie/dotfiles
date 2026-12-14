@@ -28,7 +28,10 @@ esac
 
 export EDITOR="emacsclient -nw -a ''"
 export VISUAL="emacsclient -nw -a ''"
-alias e='emacsclient -nw -a ""'
+unalias e 2>/dev/null || true
+e() {
+    dotfiles_emacs_client "$@"
+}
 export LANG="en_US.UTF-8"
 export LC_ALL="en_US.UTF-8"
 
@@ -37,10 +40,10 @@ conda() {
 
     local conda_root="$HOME/anaconda3"
     local conda_setup
-    conda_setup="$("$conda_root/bin/conda" 'shell.bash' 'hook' 2>/dev/null)"
-    if [ $? -eq 0 ]; then
+    if conda_setup="$("$conda_root/bin/conda" 'shell.bash' 'hook' 2>/dev/null)"; then
         eval "$conda_setup"
     elif [ -f "$conda_root/etc/profile.d/conda.sh" ]; then
+        # shellcheck disable=SC1091
         . "$conda_root/etc/profile.d/conda.sh"
     else
         export PATH="$conda_root/bin:$PATH"

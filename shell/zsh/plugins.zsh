@@ -9,6 +9,14 @@ case "${DOTFILES_PLATFORM:-}" in
     ;;
 esac
 
+# Keep widget-wrapping plugins last in upstream-required order.
+for _dotfiles_tail_plugin in fzf-tab zsh-autosuggestions zsh-syntax-highlighting; do
+  if (( ${plugins[(I)$_dotfiles_tail_plugin]} )); then
+    plugins=(${plugins:#$_dotfiles_tail_plugin} $_dotfiles_tail_plugin)
+  fi
+done
+unset _dotfiles_tail_plugin
+
 # Load the plugin files without oh-my-zsh.sh (that script runs git + compaudit on
 # every shell).
 _dotfiles_omz_plugin_dir() {

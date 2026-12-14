@@ -11,7 +11,8 @@ done
 BASH_ENTRY_DIR="$(cd -P "$(dirname "$BASH_ENTRY_SOURCE")" && pwd)"
 
 if [ -z "${DOTFILES_ROOT:-}" ]; then
-    export DOTFILES_ROOT="$(cd -P "$BASH_ENTRY_DIR/../.." && pwd)"
+    DOTFILES_ROOT="$(cd -P "$BASH_ENTRY_DIR/../.." && pwd)"
+    export DOTFILES_ROOT
 fi
 
 # shellcheck disable=SC1091
@@ -20,6 +21,6 @@ fi
 . "$DOTFILES_ROOT/shell/bash/profile.bash"
 
 if [ -f "$HOME/.cargo/env" ]; then
-    # shellcheck disable=SC1090
+    # shellcheck disable=SC1090,SC1091
     . "$HOME/.cargo/env"
 fi

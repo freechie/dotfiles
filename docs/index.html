@@ -30,6 +30,7 @@
       <section>
         <h2>Shell</h2>
         <ul class="items">
+          <li><code>e [FILE]</code><p class="item-meta">Open Spacemacs in the current terminal, starting the daemon service first if needed.</p></li>
           <li><code>ls</code><p class="item-meta">eza with icons. No git status.</p></li>
           <li><code>ll</code><p class="item-meta">eza with icons, git status, and details.</p></li>
           <li><code>la</code><p class="item-meta">Same as ll, including dotfiles.</p></li>
@@ -39,7 +40,7 @@
           <li><code>fff</code><p class="item-meta">Open the fff MCP file manager.</p></li>
           <li><code>reload</code><p class="item-meta">Source ~/.zshrc in this shell.</p></li>
           <li><code>ta</code><p class="item-meta">Attach to the first tmux session, or start one.</p></li>
-          <li><code>update</code><p class="item-meta">macOS: system, Homebrew, and Oh My Zsh. Linux: apt and Oh My Zsh.</p></li>
+          <li><code>update</code><p class="item-meta">macOS: system, Homebrew, and Conda base/Navigator. Linux: apt and Conda base/Navigator.</p></li>
           <li><code>bbu</code><p class="item-meta">Write Brewfile.snapshot. It does not edit the tracked Brewfiles.</p></li>
           <li><code>gscan [since] [limit]</code><p class="item-meta">Summarize repo churn, authors, bug hotspots, velocity, and firefighting signals.</p></li>
         </ul>
@@ -66,11 +67,14 @@
 
         <h3>Core</h3>
         <ul class="items">
+          <li><span>Drag</span><p class="item-meta">Copy the selection to the macOS clipboard.</p></li>
+          <li><span><kbd>y</kbd> / <kbd>p</kbd></span><p class="item-meta">In normal state, copy and paste through the macOS clipboard.</p></li>
           <li><kbd>SPC SPC</kbd><p class="item-meta">Helm command menu. This is M-x.</p></li>
           <li><kbd>SPC '</kbd><p class="item-meta">Popup Ghostel. TERM is xterm-ghostty.</p></li>
           <li><kbd>SPC TAB</kbd><p class="item-meta">Switch to the previous buffer.</p></li>
           <li><kbd>SPC T n</kbd><p class="item-meta">Cycle the configured Spacemacs themes manually.</p></li>
-          <li><kbd>SPC q R</kbd><p class="item-meta">Restart Emacs so startup settings apply.</p></li>
+          <li><span>Indent lines</span><p class="item-meta">A faint line at every indent level in programming modes. It continues through blank lines and multi-line strings.</p></li>
+          <li><span><kbd>SPC q r</kbd> / <kbd>SPC q R</kbd></span><p class="item-meta">Restart the Spacemacs daemon and reattach (r resumes layouts, R starts fresh).</p></li>
         </ul>
 
         <h3>Files and projects</h3>
@@ -97,7 +101,7 @@
 
         <h3>Org, code, and configuration</h3>
         <ul class="items">
-          <li><kbd>SPC a o c</kbd><p class="item-meta">Start Org capture. macOS templates: p post-mortem, o outreach, d study day.</p></li>
+          <li><kbd>SPC a o c</kbd><p class="item-meta">Start Org capture (macOS templates load from ~/.spacemacs.d/private.el).</p></li>
           <li><kbd>SPC a o a</kbd><p class="item-meta">Open the Org agenda list.</p></li>
           <li><span><kbd>, g d</kbd> / <kbd>, g r</kbd></span><p class="item-meta">With LSP active, find a definition or references.</p></li>
           <li><span><kbd>, a a</kbd> / <kbd>, r r</kbd></span><p class="item-meta">Run an LSP code action or rename a symbol.</p></li>

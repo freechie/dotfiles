@@ -16,13 +16,14 @@
 ;; package-quickstart does not fill package-alist. Loading descriptors
 ;; before package-user-dir is set misses org and transient, so Spacemacs
 ;; installs and byte-compiles them on every startup.
+(defun dotfiles/ensure-org-package-descriptors ()
+  (when (and package-user-dir
+             (file-directory-p package-user-dir)
+             (not (assq 'org package-alist)))
+    (require 'package)
+    (package-load-all-descriptors)))
 (add-hook 'configuration-layer-pre-load-hook
-          (lambda ()
-            (when (and package-user-dir
-                       (file-directory-p package-user-dir)
-                       (not (assq 'org package-alist)))
-              (require 'package)
-              (package-load-all-descriptors))))
+          #'dotfiles/ensure-org-package-descriptors)
 
 (defun dotfiles/windows-refit-frame ()
   "Re-apply maximized after the startup font change."

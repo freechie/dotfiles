@@ -109,7 +109,7 @@ Neovim parser builds use MinGW. Set the user `CC` variable to the full path of
 `tree-sitter.exe` on `PATH`; the npm `.cmd` shim is not executable from the
 editor. Windows hooks live in `nvim/lua/core/platform/windows.lua`.
 
-Spacemacs uses Source Code Pro. macOS keeps 17pt in `emacs/.spacemacs`.
+Spacemacs uses Source Code Pro. macOS keeps 14pt in `emacs/.spacemacs`.
 Windows uses 13pt from `emacs/windows.el`. Icons use FiraCode Nerd Font Mono.
 From an elevated PowerShell:
 
@@ -121,8 +121,9 @@ choco install SourceCodePro nerd-fonts-FiraCode -y
 `emacs/local.el` loads `emacs/darwin.el` or `emacs/windows.el`. Both of
 those load Org descriptors before the layer load, because quickstart
 does not fill `package-alist` and Spacemacs would otherwise reinstall
-Org on every startup. The macOS file keeps the Org paths under
-`/Users/what` and enables `auto-dark` with osascript polling so a tty/`e`
+Org on every startup. The macOS file loads an optional untracked
+`~/.spacemacs.d/private.el` for personal Org paths and enables `auto-dark`
+with osascript polling so a tty/`e`
 daemon follows System Settings without a GUI frame. The Windows file sets
 the smaller font, frame resize, and `auto-dark` with the Windows registry.
 Quit Emacs and start it again after changing those. `SPC q R` does not

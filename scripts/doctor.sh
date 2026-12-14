@@ -58,6 +58,8 @@ expected_link_target() {
         ".config/starship.toml") printf '%s\n' "$repo_root/platforms/$platform_dir/starship.toml" ;;
         ".spacemacs") printf '%s\n' "$repo_root/emacs/.spacemacs" ;;
         ".spacemacs.d/local.el") printf '%s\n' "$repo_root/emacs/local.el" ;;
+        ".spacemacs.d/darwin.el") printf '%s\n' "$repo_root/emacs/darwin.el" ;;
+        ".config/rex/init.lua") printf '%s\n' "$repo_root/rex/init.lua" ;;
         *) return 1 ;;
     esac
 }
@@ -160,7 +162,7 @@ check_locale() {
         return
     fi
 
-    if locale 2>/dev/null | grep -q 'UTF-8'; then
+    if grep -q 'UTF-8' < <(locale 2>/dev/null || true); then
         pass "UTF-8 locale available"
     else
         fail "UTF-8 locale not detected"
@@ -246,6 +248,11 @@ printf 'Dotfiles doctor for %s\n' "$(dotfiles_platform)"
 for path in "${DOTFILES_VERIFY_LINKS_COMMON[@]}"; do
     check_link "$path"
 done
+
+if dotfiles_is_macos; then
+    check_link ".spacemacs.d/darwin.el"
+    check_link ".config/rex/init.lua"
+fi
 
 if dotfiles_is_linux; then
     for tool in "${DOTFILES_LINUX_VERIFY_TOOLS[@]}"; do

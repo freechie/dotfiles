@@ -11,8 +11,8 @@
   [ ! -e "nvim/nvim" ]
 }
 
-@test "repo does not hardcode this machine's dotfiles checkout path" {
-  run git grep -E '[/]Users/what/Sites/dotfiles'
+@test "repo does not hardcode machine-local macOS home paths" {
+  run git grep -E '[/]Users/[A-Za-z0-9._-]+/'
   [ "$status" -eq 1 ]
   [ -z "$output" ]
 }

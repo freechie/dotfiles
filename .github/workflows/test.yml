@@ -48,7 +48,7 @@ jobs:
       - name: Install lint dependencies
         run: |
           sudo apt-get update
-          sudo apt-get install -y bats shellcheck zsh tmux neovim lua5.4
+          sudo apt-get install -y bats shellcheck zsh tmux neovim lua5.4 emacs-nox
           sudo ln -sf /usr/bin/luac5.4 /usr/local/bin/luac
           export PATH="$HOME/.cargo/bin:$PATH"
           echo "$HOME/.cargo/bin" >> "$GITHUB_PATH"
@@ -60,7 +60,7 @@ jobs:
         run: bats tests/syntax.bats
 
       - name: Check Lua formatting
-        run: stylua --check nvim
+        run: stylua --check nvim rex/init.lua
 
   test:
     name: ${{ matrix.os }}
@@ -94,7 +94,7 @@ jobs:
         if: runner.os == 'Linux'
         run: |
           sudo apt-get update
-          sudo apt-get install -y bats shellcheck zsh tmux neovim lua5.4
+          sudo apt-get install -y bats shellcheck zsh tmux neovim lua5.4 emacs-nox
           sudo ln -sf /usr/bin/luac5.4 /usr/local/bin/luac
 
       - name: Install dependencies (macOS)
@@ -111,3 +111,39 @@ jobs:
       - name: Smoke install (macOS)
         if: runner.os == 'macOS'
         run: bash ./scripts/ci-smoke-install.sh macos skip-deps
+
+  windows:
+    name: windows-latest
+    runs-on: windows-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout
+        uses: actions/checkout@93cb6efe18208431cddfb8368fd83d5badbf9bfd # v5
+
+      - name: Check PowerShell syntax
+        shell: pwsh
+        run: |
+          $files = @("install.ps1", "platforms/windows/Microsoft.PowerShell_profile.ps1")
+          foreach ($file in $files) {
+            $tokens = $null
+            $errors = $null
+            [void][System.Management.Automation.Language.Parser]::ParseFile((Resolve-Path $file), [ref]$tokens, [ref]$errors)
+            if ($errors.Count -gt 0) {
+              $errors | ForEach-Object { Write-Error "$($file):$($_.Extent.StartLineNumber): $($_.Message)" }
+              exit 1
+            }
+          }
+
+      - name: Dry-run Windows installer in isolated profile
+        shell: pwsh
+        run: |
+          $isoRoot = Join-Path $env:RUNNER_TEMP "dotfiles-win-dryrun"
+          $env:USERPROFILE = Join-Path $isoRoot "user"
+          $env:LOCALAPPDATA = Join-Path $isoRoot "localappdata"
+          New-Item -ItemType Directory -Path $env:USERPROFILE, $env:LOCALAPPDATA -Force | Out-Null
+          ./install.ps1 -DryRun
+          $created = Get-ChildItem -Path $env:USERPROFILE, $env:LOCALAPPDATA -Force -Recurse
+          if ($created) {
+            Write-Error "Dry-run created unexpected files under isolated profile."
+            exit 1
+          }

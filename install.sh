@@ -1079,7 +1079,7 @@ install_ghostty_terminfo() {
         return
     fi
 
-    src="/Applications/Ghostty.app/Contents/Resources/terminfo"
+    src="${DOTFILES_GHOSTTY_TERMINFO_DIR:-/Applications/Ghostty.app/Contents/Resources/terminfo}"
     if [[ ! -d "$src" ]]; then
         echo "Skipping Ghostty terminfo: Ghostty.app is not installed."
         return
@@ -1162,7 +1162,9 @@ build_link_specs() {
         add_link_spec "$ghostty_source" "$ghostty_target" "Ghostty config"
     fi
 
-    add_link_spec "rex/init.lua" "$HOME/.config/rex/init.lua" "Rex config"
+    if dotfiles_is_macos; then
+        add_link_spec "rex/init.lua" "$HOME/.config/rex/init.lua" "Rex config"
+    fi
 }
 
 validate_link_sources() {

@@ -1,6 +1,9 @@
 alias reload='source ~/.zshrc && echo "Config reloaded!"'
 alias zshconfig='${EDITOR:-nvim} ~/.zshrc'
-alias e='emacsclient -nw -a ""'
+(( $+aliases[e] )) && unalias e
+function e {
+  dotfiles_emacs_client "$@"
+}
 alias cls='clear'
 
 alias rm='rm -i'

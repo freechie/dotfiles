@@ -6,9 +6,7 @@ function update {
     return 1
   fi
 
-  sudo apt-get update && sudo apt-get upgrade -y
-  if command -v omz >/dev/null 2>&1; then
-    omz update
-  fi
+  sudo apt-get update && sudo apt-get upgrade -y || return $?
+  dotfiles_update_conda || return $?
   echo "Updates complete."
 }

@@ -1,15 +1,32 @@
-export NVM_DIR="$HOME/.nvm"
+# Prefer fnm when installed; fall back to lazy-loaded nvm only when ~/.nvm/nvm.sh exists.
+if [[ -n "${FNM_PATH:-}" ]]; then
+    [[ -x "$FNM_PATH/fnm" ]] && path=("$FNM_PATH" $path)
+elif ! command -v fnm >/dev/null 2>&1; then
+    for _fnm_dir in "/opt/homebrew/opt/fnm/bin" "$HOME/.local/share/fnm"; do
+        if [[ -x "$_fnm_dir/fnm" ]]; then
+            path=("$_fnm_dir" $path)
+            break
+        fi
+    done
+    unset _fnm_dir
+fi
+
+export NVM_DIR="${NVM_DIR:-$HOME/.nvm}"
 function load_nvm() {
     for cmd in nvm node npm npx yarn pnpm; do unset -f $cmd 2>/dev/null; done
     [ -s "$NVM_DIR/nvm.sh" ] && . "$NVM_DIR/nvm.sh"
     [ -s "$NVM_DIR/bash_completion" ] && . "$NVM_DIR/bash_completion"
 }
 
-for cmd in nvm node npm npx yarn pnpm; do
-    if ! alias $cmd >/dev/null 2>&1 && ! (( $+functions[$cmd] )); then
-        eval "$cmd() { load_nvm; $cmd \"\$@\"; }"
-    fi
-done
+if [[ "${DOTFILES_DISABLE_FNM:-0}" != "1" ]] && command -v fnm >/dev/null 2>&1; then
+    eval "$(fnm env --shell zsh)"
+elif [[ -s "$NVM_DIR/nvm.sh" ]]; then
+    for cmd in nvm node npm npx yarn pnpm; do
+        if ! alias $cmd >/dev/null 2>&1 && ! (( $+functions[$cmd] )); then
+            eval "$cmd() { load_nvm; $cmd \"\$@\"; }"
+        fi
+    done
+fi
 
 export PYENV_ROOT="$HOME/.pyenv"
 [[ -d $PYENV_ROOT/bin ]] && export PATH="$PYENV_ROOT/bin:$PATH"
@@ -21,7 +38,7 @@ load_pyenv() {
 }
 
 if ! alias pyenv >/dev/null 2>&1 && ! (( $+functions[pyenv] )); then
-    pyenv() {
+    function pyenv {
         load_pyenv
         pyenv "$@"
     }
@@ -59,7 +76,7 @@ load_conda() {
 }
 
 if ! alias conda >/dev/null 2>&1 && ! (( $+functions[conda] )); then
-    conda() {
+    function conda {
         load_conda
         conda "$@"
     }
@@ -93,7 +110,7 @@ load_juliaup_completions() {
 
 if ! alias juliaup >/dev/null 2>&1 && ! (( $+functions[juliaup] )); then
     if [[ -r "${JULIAUP_COMPLETIONS:-$HOME/.julia/juliaup/completions/zsh.zsh}" ]]; then
-        juliaup() {
+        function juliaup {
             load_juliaup_completions
             command juliaup "$@"
         }

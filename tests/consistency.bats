@@ -13,6 +13,9 @@
   grep -q 'platforms\\windows\\starship.toml' install.ps1
   grep -q '\[PS\](bold blue)' platforms/windows/starship.toml
   grep -q 'core.platform.windows' nvim/lua/core/platform/init.lua
+  grep -q 'windows-latest' .github/workflows/test.yml
+  grep -q 'Parser\]::ParseFile' .github/workflows/test.yml
+  grep -q './install.ps1 -DryRun' .github/workflows/test.yml
 }
 
 @test "gitconfig does not use a global excludes file" {
@@ -167,7 +170,7 @@
   grep -q 'STYLUA_VERSION: 2.5.2' .github/workflows/test.yml
   grep -q 'cargo install stylua --locked --version "$STYLUA_VERSION"' .github/workflows/test.yml
   grep -q 'bats tests/syntax.bats' .github/workflows/test.yml
-  grep -q 'stylua --check nvim' .github/workflows/test.yml
+  grep -q 'stylua --check nvim rex/init.lua' .github/workflows/test.yml
   grep -q 'timeout-minutes: 10' .github/workflows/test.yml
   grep -q 'timeout-minutes: 30' .github/workflows/full-bootstrap.yml
 }

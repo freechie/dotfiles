@@ -4,7 +4,7 @@ scan_timeout = 100
 command_timeout = 250
 
 # Main format string
-format = "$username@$custom:$directory$python$direnv$git_branch$git_status$status$jobs$cmd_duration$character"
+format = "$python$username@$custom:$directory$direnv$git_branch$git_status$status$jobs$cmd_duration$character"
 
 [username]
 format = "[$user]($style)"
@@ -31,8 +31,8 @@ truncate_to_repo = false
 home_symbol = "~"
 
 [python]
-format = " [${virtualenv}]($style)"
-style = "blue"
+format = '[(\($virtualenv\))]($style) '
+style = "#3776AB"
 detect_extensions = []
 detect_files = []
 detect_folders = []

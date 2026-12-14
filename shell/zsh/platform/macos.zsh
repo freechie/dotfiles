@@ -3,27 +3,58 @@
 function update {
   # One password covers softwareupdate and later Homebrew sudo. Homebrew
   # runs sudo with stdin closed, so a normal sudo ticket is not reused.
-  local password askpass secret
-  read -rs "password?Password: " || return 1
-  print
-  secret="$(mktemp "${TMPDIR:-/tmp}/dotfiles-sudo-secret.XXXXXX")" || return 1
-  askpass="$(mktemp "${TMPDIR:-/tmp}/dotfiles-sudo-askpass.XXXXXX")" || return 1
-  chmod 600 "$secret" || return 1
-  printf '%s\n' "$password" > "$secret" || return 1
-  printf '%s\n' '#!/bin/sh' "cat '$secret'" > "$askpass" || return 1
-  chmod 700 "$askpass" || return 1
   (
-    export SUDO_ASKPASS="$askpass"
-    trap 'rm -f "$secret" "$askpass"; unset SUDO_ASKPASS' EXIT INT TERM
-    sudo -A -v || exit 1
+    umask 077
+    local tmp_dir secret askpass password status_code=0 brew_status=0 conda_status=0
+    tmp_dir="$(mktemp -d "${TMPDIR:-/tmp}/dotfiles-sudo.XXXXXX")" || exit 1
+    trap 'rm -rf "$tmp_dir"' EXIT
+    trap 'rm -rf "$tmp_dir"; exit 130' INT
+    trap 'rm -rf "$tmp_dir"; exit 143' TERM
+
+    IFS= read -rs "password?Password: " || exit 1
+    print
+
+    secret="$tmp_dir/secret"
+    askpass="$tmp_dir/askpass"
+    printf '%s\n' "$password" > "$secret" || exit 1
+    cat > "$askpass" <<'EOF'
+#!/bin/sh
+exec cat "$(dirname "$0")/secret"
+EOF
+    chmod 700 "$askpass" || exit 1
+
+    SUDO_ASKPASS="$askpass" sudo -A -v || exit 1
     printf '%s\n' "$password" \
-      | sudo -A -p '' softwareupdate -i -a --agree-to-license --user "$USER" --stdinpass
+      | SUDO_ASKPASS="$askpass" sudo -A softwareupdate -i -a --agree-to-license --user "$USER" --stdinpass \
+      || status_code=$?
     unset password
+
     if command -v brew >/dev/null 2>&1; then
-      brew update && HOMEBREW_NO_AUTO_UPDATE=1 brew upgrade && brew cleanup
+      if brew update; then
+        SUDO_ASKPASS="$askpass" HOMEBREW_NO_AUTO_UPDATE=1 brew upgrade || brew_status=$?
+      else
+        brew_status=$?
+      fi
     fi
-    if command -v omz >/dev/null 2>&1; then
-      omz update
+
+    rm -rf "$tmp_dir"
+
+    if command -v brew >/dev/null 2>&1 && [[ "$brew_status" -eq 0 ]]; then
+      brew cleanup || brew_status=$?
+    fi
+
+    if [[ "$status_code" -eq 0 && "$brew_status" -ne 0 ]]; then
+      status_code=$brew_status
+    fi
+
+    dotfiles_update_conda || conda_status=$?
+    if [[ "$status_code" -eq 0 && "$conda_status" -ne 0 ]]; then
+      status_code=$conda_status
+    fi
+
+    if [[ "$status_code" -ne 0 ]]; then
+      echo "Updates failed (exit $status_code)." >&2
+      exit "$status_code"
     fi
     echo "Updates complete."
   )

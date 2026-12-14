@@ -227,6 +227,12 @@ EOF
   [[ "$(readlink "$HOME/.spacemacs")" == "$dir/emacs/.spacemacs" ]]
   [ -L "$HOME/.spacemacs.d/local.el" ]
   [[ "$(readlink "$HOME/.spacemacs.d/local.el")" == "$dir/emacs/local.el" ]]
+  [ -L "$HOME/.spacemacs.d/darwin.el" ]
+  [[ "$(readlink "$HOME/.spacemacs.d/darwin.el")" == "$dir/emacs/darwin.el" ]]
+  [ -L "$HOME/.spacemacs.d/windows.el" ]
+  [[ "$(readlink "$HOME/.spacemacs.d/windows.el")" == "$dir/emacs/windows.el" ]]
+  [ -L "$HOME/.config/rex/init.lua" ]
+  [[ "$(readlink "$HOME/.config/rex/init.lua")" == "$dir/rex/init.lua" ]]
   [ -L "$HOME/Library/Application Support/com.mitchellh.ghostty/config" ]
   [[ "$(readlink "$HOME/Library/Application Support/com.mitchellh.ghostty/config")" == "$dir/ghostty/config.macos" ]]
   [ -f "$HOME/Library/Application Support/Rectangle Pro/RectangleProConfig.json" ]
@@ -376,6 +382,11 @@ EOF
   [[ "$(readlink "$HOME/.spacemacs")" == "$dir/emacs/.spacemacs" ]]
   [ -L "$HOME/.spacemacs.d/local.el" ]
   [[ "$(readlink "$HOME/.spacemacs.d/local.el")" == "$dir/emacs/local.el" ]]
+  [ -L "$HOME/.spacemacs.d/darwin.el" ]
+  [[ "$(readlink "$HOME/.spacemacs.d/darwin.el")" == "$dir/emacs/darwin.el" ]]
+  [ -L "$HOME/.spacemacs.d/windows.el" ]
+  [[ "$(readlink "$HOME/.spacemacs.d/windows.el")" == "$dir/emacs/windows.el" ]]
+  [ ! -e "$HOME/.config/rex/init.lua" ]
   [ ! -e "$HOME/Library/Application Support/Rectangle Pro/RectangleProConfig.json" ]
 }
 
@@ -410,4 +421,40 @@ EOF
     file_count=$(find "$backup_dir" -type f | wc -l | tr -d ' ')
     [ "$file_count" -eq 0 ]
   fi
+}
+
+@test "install.sh removes obsolete .gitignore_global symlink but keeps regular file" {
+  ln -s "$PWD/.gitignore_global" "$HOME/.gitignore_global"
+
+  run env DOTFILES_PLATFORM=macos DOTFILES_CI_SMOKE_INSTALL=1 bash -c 'echo "y" | ./install.sh --skip-deps'
+  [ "$status" -eq 0 ]
+  [[ "$output" == *"Removing obsolete $HOME/.gitignore_global"* ]]
+  [ ! -L "$HOME/.gitignore_global" ]
+  [ ! -e "$HOME/.gitignore_global" ]
+
+  echo "keep me" > "$HOME/.gitignore_global"
+  run env DOTFILES_PLATFORM=macos DOTFILES_CI_SMOKE_INSTALL=1 bash -c 'echo "y" | ./install.sh --skip-deps'
+  [ "$status" -eq 0 ]
+  [ -f "$HOME/.gitignore_global" ]
+  [ ! -L "$HOME/.gitignore_global" ]
+  [ "$(cat "$HOME/.gitignore_global")" = "keep me" ]
+}
+
+@test "install.sh copies Ghostty terminfo on macOS and skips when absent" {
+  local terminfo_src="$BATS_TEST_TMPDIR/ghostty-terminfo"
+  mkdir -p "$terminfo_src/78" "$terminfo_src/67"
+  printf 'xterm-ghostty-data\n' > "$terminfo_src/78/xterm-ghostty"
+  printf 'ghostty-data\n' > "$terminfo_src/67/ghostty"
+
+  run env DOTFILES_PLATFORM=macos DOTFILES_CI_SMOKE_INSTALL=1 DOTFILES_GHOSTTY_TERMINFO_DIR="$terminfo_src" bash -c 'echo "y" | ./install.sh --skip-deps'
+  [ "$status" -eq 0 ]
+  [[ "$output" == *"Installed Ghostty terminfo for Emacs."* ]]
+  cmp -s "$terminfo_src/78/xterm-ghostty" "$HOME/.terminfo/78/xterm-ghostty"
+  cmp -s "$terminfo_src/67/ghostty" "$HOME/.terminfo/67/ghostty"
+
+  rm -rf "$HOME/.terminfo"
+  run env DOTFILES_PLATFORM=macos DOTFILES_CI_SMOKE_INSTALL=1 DOTFILES_GHOSTTY_TERMINFO_DIR="$BATS_TEST_TMPDIR/no-ghostty" bash -c 'echo "y" | ./install.sh --skip-deps'
+  [ "$status" -eq 0 ]
+  [[ "$output" == *"Skipping Ghostty terminfo: Ghostty.app is not installed."* ]]
+  [ ! -e "$HOME/.terminfo" ]
 }

@@ -11,6 +11,7 @@ update() {
         return 1
     fi    
 
-    sudo apt-get update && sudo apt-get upgrade -y
+    sudo apt-get update && sudo apt-get upgrade -y || return $?
+    dotfiles_update_conda || return $?
     echo "Updates complete."
 }

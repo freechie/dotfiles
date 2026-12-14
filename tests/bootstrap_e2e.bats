@@ -207,7 +207,9 @@ EOF
   run install_for_platform macos Darwin
   [ "$status" -eq 0 ]
 
-  run env HOME="$HOME" DOTFILES_TEST_UNAME=Darwin APPLE_INTERFACE_STYLE=Light zsh -c 'source "$HOME/.zshrc" 2>"$HOME/zsh.err"; alias gs; alias icloud; typeset -f update; which node; type _noarg_hl; printf "platform:%s\n" "$DOTFILES_PLATFORM"'
+  mkdir -p "$HOME/.nvm"
+  printf '%s\n' '# nvm stub' > "$HOME/.nvm/nvm.sh"
+  run env HOME="$HOME" DOTFILES_TEST_UNAME=Darwin DOTFILES_DISABLE_FNM=1 APPLE_INTERFACE_STYLE=Light zsh -c 'source "$HOME/.zshrc" 2>"$HOME/zsh.err"; alias gs; alias icloud; typeset -f update; which node; type _noarg_hl; printf "platform:%s\n" "$DOTFILES_PLATFORM"'
   [ "$status" -eq 0 ]
   [[ "$output" == *"gs='git status -sb'"* ]]
   [[ "$output" == *"icloud='cd ~/Library/Mobile\\ Documents/com~apple~CloudDocs'"* ]]
@@ -222,7 +224,9 @@ EOF
   run install_for_platform linux Linux
   [ "$status" -eq 0 ]
 
-  run env HOME="$HOME" DOTFILES_TEST_UNAME=Linux zsh -c 'source "$HOME/.zshrc" 2>"$HOME/zsh.err"; alias gs; typeset -f update; which node; type _noarg_hl; if alias icloud >/dev/null 2>&1; then echo "icloud:present"; else echo "icloud:missing"; fi; printf "platform:%s\n" "$DOTFILES_PLATFORM"'
+  mkdir -p "$HOME/.nvm"
+  printf '%s\n' '# nvm stub' > "$HOME/.nvm/nvm.sh"
+  run env HOME="$HOME" DOTFILES_TEST_UNAME=Linux DOTFILES_DISABLE_FNM=1 zsh -c 'source "$HOME/.zshrc" 2>"$HOME/zsh.err"; alias gs; typeset -f update; which node; type _noarg_hl; if alias icloud >/dev/null 2>&1; then echo "icloud:present"; else echo "icloud:missing"; fi; printf "platform:%s\n" "$DOTFILES_PLATFORM"'
   [ "$status" -eq 0 ]
   [[ "$output" == *"gs='git status -sb'"* ]]
   [[ "$output" == *"apt-get update"* ]]

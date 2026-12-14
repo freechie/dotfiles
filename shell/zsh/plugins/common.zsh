@@ -26,4 +26,4 @@ ZSH_AUTOSUGGEST_BUFFER_MAX_SIZE=20
 ZSH_AUTOSUGGEST_STRATEGY=(history)
 ZSH_HIGHLIGHT_MAXLENGTH=200
 
-plugins=(git zsh-syntax-highlighting zsh-autosuggestions fzf-tab)
+plugins=(git fzf-tab zsh-autosuggestions zsh-syntax-highlighting)

@@ -63,13 +63,40 @@ This function should only modify configuration layer settings."
    ;; `dotspacemacs/user-config'. To use a local version of a package, use the
    ;; `:location' property: '(your-package :location "~/path/to/your-package/")
    ;; Also include the dependencies as they will not be resolved automatically.
-   dotspacemacs-additional-packages '(auto-dark diredfl)
+   dotspacemacs-additional-packages '(auto-dark diredfl highlight-indent-guides)
 
    ;; A list of packages that cannot be updated.
    dotspacemacs-frozen-packages '()
 
    ;; A list of packages that will not be installed and loaded.
-   dotspacemacs-excluded-packages '()
+   dotspacemacs-excluded-packages
+   '(code-review
+     dap-mode
+     disaster
+     eat
+     emr
+     esh-help
+     eshell-prompt-extras
+     eshell-z
+     evil-escape
+     forge
+     ggtags
+     git-messenger
+     helm-cscope
+     highlight-indentation
+     indent-guide
+     lsp-docker
+     lsp-origami
+     lsp-sourcekit
+     multi-term
+     multi-vterm
+     org-present
+     orgit
+     orgit-forge
+     smeargle
+     swift-mode
+     vterm
+     xcscope)
 
    ;; Defines the behaviour of Spacemacs when installing packages.
    ;; Possible values are `used-only', `used-but-keep-unused' and `all'.
@@ -195,7 +222,8 @@ It should only modify the values of Spacemacs settings."
    dotspacemacs-new-empty-buffer-major-mode 'text-mode
 
    ;; Default major mode of the scratch buffer (default `text-mode')
-   dotspacemacs-scratch-mode 'text-mode
+   ;; Keep `fundamental-mode' so `spell-checking' does not spawn `aspell' at daemon boot.
+   dotspacemacs-scratch-mode 'fundamental-mode
 
    ;; If non-nil, *scratch* buffer will be persistent. Things you write down in
    ;; *scratch* buffer will be saved and restored automatically.
@@ -659,14 +687,46 @@ This function is called immediately after `dotspacemacs/init', before layer
 configuration.
 It is mostly for variables that should be set before packages are loaded.
 If you are unsure, try setting them in `dotspacemacs/user-config' first."
+  ;; `package-install' calls `package-initialize', then
+  ;; `package-quickstart-refresh' calls it again. Emacs warns about
+  ;; that second call during startup. The refresh only needs a fresh
+  ;; package list, so reread the descriptors directly.
+  (require 'cl-lib)
+  ;; Keep compile and native-comp logs in background buffers so they do not
+  ;; split the Spacemacs home buffer on startup or package updates.
+  (defvar native-comp-async-report-warnings-errors)
+  (setq native-comp-async-report-warnings-errors 'silent)
+  (add-to-list 'display-buffer-alist
+               '("\\`\\*\\(?:Compile-Log\\|Async-native-compile-log\\)\\*\\'"
+                 (display-buffer-no-window)
+                 (allow-no-window . t)))
+  (defun dotfiles/reload-package-descriptors (&optional no-activate)
+    "Reread installed packages without `package-initialize'."
+    (setq package-alist nil)
+    (package-load-all-descriptors)
+    (package-read-all-archive-contents)
+    (unless no-activate
+      (package-activate-all))
+    (package--build-compatibility-table))
+  (define-advice package-quickstart-refresh
+      (:around (orig &rest args) dotfiles-skip-second-initialize)
+    "Skip a second `package-initialize' when packages are already loaded."
+    (if package--initialized
+        (cl-letf (((symbol-function 'package-initialize)
+                   #'dotfiles/reload-package-descriptors))
+          (apply orig args))
+      (apply orig args)))
   (advice-add 'dotspacemacs/add-layer :override #'dotfiles/add-layer-for-session)
-  (dolist (pair '((c-mode-hook . c-c++)
-                  (c++-mode-hook . c-c++)
-                  (emacs-lisp-mode-hook . emacs-lisp)
-                  (python-mode-hook . python)))
-    (let ((hook (car pair))
-          (layer (cdr pair)))
-      (add-hook hook (lambda () (dotfiles/ensure-language-layer layer)))))
+  (defun dotfiles/ensure-c-c++-layer ()
+    (dotfiles/ensure-language-layer 'c-c++))
+  (defun dotfiles/ensure-emacs-lisp-layer ()
+    (dotfiles/ensure-language-layer 'emacs-lisp))
+  (defun dotfiles/ensure-python-layer ()
+    (dotfiles/ensure-language-layer 'python))
+  (add-hook 'c-mode-hook #'dotfiles/ensure-c-c++-layer)
+  (add-hook 'c++-mode-hook #'dotfiles/ensure-c-c++-layer)
+  (add-hook 'emacs-lisp-mode-hook #'dotfiles/ensure-emacs-lisp-layer)
+  (add-hook 'python-mode-hook #'dotfiles/ensure-python-layer)
   ;; emacs/local.el loads emacs/darwin.el or emacs/windows.el.
   ;; Windows font, quickstart, and frame settings must be set here, before
   ;; Spacemacs applies the default font and installs packages.
@@ -684,6 +744,13 @@ configuration.
 Put your configuration code here, except for variables that should be set
 before packages are loaded."
   (with-eval-after-load 'dired
+    ;; dired-quick-sort-setup takes S. Spacemacs already binds s to the
+    ;; sort menu, so put S back on Dired's symlink command.
+    (defun dotfiles/dired-restore-symlink-key (&rest _)
+      (define-key dired-mode-map (kbd "S") #'dired-do-symlink)
+      (evil-define-key 'normal dired-mode-map (kbd "S") #'dired-do-symlink)
+      (evil-define-key 'motion dired-mode-map (kbd "S") #'dired-do-symlink))
+    (advice-add 'dired-quick-sort-setup :after #'dotfiles/dired-restore-symlink-key)
     (define-key dired-mode-map (kbd "<mouse-2>") #'dired-mouse-find-file)
     ;; Permissions, sizes, dates, and suffixes use the theme's diredfl faces.
     (when (require 'diredfl nil t)
@@ -700,6 +767,14 @@ before packages are loaded."
                 #'dotfiles/spacemacs-buffer-mouse-1)
     (with-eval-after-load 'evil
       (evil-make-overriding-map spacemacs-buffer-mode-map 'motion)))
+  ;; Update Packages runs from that mouse click. read-answer treats a mouse
+  ;; event as a request for a dialog, the dialog returns nil, and downcase
+  ;; signals char-or-string-p before a prompt appears. Ask in the minibuffer.
+  (defun dotfiles/update-packages-in-minibuffer (orig &rest args)
+    (let ((use-dialog-box nil))
+      (apply orig args)))
+  (advice-add 'configuration-layer/update-packages :around
+              #'dotfiles/update-packages-in-minibuffer)
   ;; A daemon draws the home buffer on its 80-column frame. emacsclient
   ;; then shows that buffer in a wider pane without a later size change,
   ;; so check again after the frame exists.
@@ -739,19 +814,243 @@ before packages are loaded."
   ;; eza --icons prints Nerd Font private-use glyphs. Source Code Pro has
   ;; none of them, so Emacs draws hex boxes. Keep the text font and only
   ;; fall back for those icon ranges.
-  (let ((icon-font "FiraCode Nerd Font Mono"))
-    (dolist (range '((#xe000 . #xf8ff)
-                     (#xf0000 . #xffffd)
-                     (#x100000 . #x10fffd)))
-      (set-fontset-font t range icon-font nil 'prepend)))
+  (when (fboundp 'set-fontset-font)
+    (let ((icon-font "FiraCode Nerd Font Mono"))
+      (dolist (range '((#xe000 . #xf8ff)
+                       (#xf0000 . #xffffd)
+                       (#x100000 . #x10fffd)))
+        (set-fontset-font t range icon-font nil 'prepend))))
   ;; Scroll long lines horizontally instead of wrapping them.
   (setq-default truncate-lines t
                 word-wrap nil)
-  (add-hook 'after-change-major-mode-hook
-            (lambda ()
-              (visual-line-mode -1)
-              (setq truncate-lines t
-                    word-wrap nil)))
+  (defun dotfiles/disable-line-wrap ()
+    (visual-line-mode -1)
+    (setq truncate-lines t
+          word-wrap nil))
+  (add-hook 'after-change-major-mode-hook #'dotfiles/disable-line-wrap)
+  ;; A faint guide at every indent level. The package's own color is
+  ;; computed from the frame background, which transparency sets to
+  ;; unspecified, so the bar was drawn in the text color.
+  (defun dotfiles/theme-color (face attribute)
+    "Return FACE ATTRIBUTE from the loaded theme, before transparency."
+    (let* ((theme (car custom-enabled-themes))
+           (spec (cadr (assq theme (get face 'theme-face))))
+           (chosen (and spec (face-spec-choose spec)))
+           (color (plist-get chosen attribute)))
+      (when (and (stringp color)
+                 (not (string-prefix-p "unspecified" color)))
+        color)))
+
+  (defun dotfiles/indent-guide-color ()
+    "A neutral gray a short step from the theme background."
+    (let* ((bg (dotfiles/theme-color 'default :background))
+           (fg (dotfiles/theme-color 'default :foreground))
+           (bg-rgb (and bg (color-name-to-rgb bg)))
+           (fg-rgb (and fg (color-name-to-rgb fg))))
+      (when (and bg-rgb fg-rgb)
+        (let* ((lightness (nth 2 (apply #'color-rgb-to-hsl bg-rgb)))
+               ;; A light theme needs a longer step or the bar disappears
+               ;; into the paper. A dark theme only needs a short step.
+               (amount (if (< lightness 0.5) 0.22 0.58))
+               (mixed (cl-mapcar
+                       (lambda (b f)
+                         (+ (* (- 1.0 amount) b) (* amount f)))
+                       bg-rgb fg-rgb))
+               (gray (/ (apply #'+ mixed) 3.0))
+               (keep 0.15)
+               (neutral (cl-mapcar
+                         (lambda (c)
+                           (+ (* keep c) (* (- 1.0 keep) gray)))
+                         mixed)))
+          (apply #'color-rgb-to-hex (append neutral '(2)))))))
+
+  (defun dotfiles/indent-guide-bitmap (width height crep zrep)
+    "Draw a one-pixel guide centered in the character cell."
+    (let* ((left (max 0 (/ (1- width) 2)))
+           (right (max 0 (- width left 1)))
+           (row (nconc (make-list left zrep)
+                       (list crep)
+                       (make-list right zrep))))
+      (make-list (max 1 height) row)))
+
+  (defun dotfiles/apply-indent-guides (&rest _)
+    "Color indent guides from the current theme and redraw them."
+    (when (featurep 'highlight-indent-guides)
+      (setq highlight-indent-guides-auto-enabled nil)
+      (when-let* ((color (dotfiles/indent-guide-color)))
+        (set-face-attribute 'highlight-indent-guides-character-face nil
+                            :foreground color
+                            :background 'unspecified
+                            :weight 'normal))
+      (when (boundp 'highlight-indent-guides--bitmap-memo)
+        (clrhash highlight-indent-guides--bitmap-memo))
+      (dolist (buffer (buffer-list))
+        (with-current-buffer buffer
+          (when (bound-and-true-p highlight-indent-guides-mode)
+            (font-lock-flush))))))
+
+  (defun dotfiles/enable-indent-guides ()
+    "Show a hairline at each indent level.
+A GUI frame draws a one-pixel line. A terminal uses the same faint
+color on a vertical bar."
+    (setq-local highlight-indent-guides-method
+                (if (display-graphic-p) 'bitmap 'character))
+    (when (bound-and-true-p highlight-indent-guides-mode)
+      (highlight-indent-guides-mode -1))
+    (when (fboundp 'highlight-indent-guides-mode)
+      (highlight-indent-guides-mode 1)))
+
+  (defvar dotfiles/indent-guides-blank-running nil
+    "Non-nil while blank-line guides are being filled in.")
+
+  (defun dotfiles/indent-guide-line-prefix ()
+    "Guide text for this line's indentation, or nil when it has none."
+    (let ((pos (line-beginning-position))
+          (end (save-excursion (back-to-indentation) (point)))
+          pieces guided)
+      (while (< pos end)
+        (let ((prop (get-text-property pos 'highlight-indent-guides-prop)))
+          (if (and prop (nth 2 prop))
+              (progn
+                (setq guided t)
+                (push (propertize
+                       (string highlight-indent-guides-character)
+                       'face 'highlight-indent-guides-character-face)
+                      pieces))
+            (push " " pieces)))
+        (setq pos (1+ pos)))
+      (when guided
+        (apply #'concat (nreverse pieces)))))
+
+  (defun dotfiles/indent-guide-neighbor (direction)
+    "Return (INDENT . PREFIX) for the next code line in DIRECTION."
+    (save-excursion
+      (let (found)
+        (while (and (not found) (= (forward-line direction) 0))
+          (unless (or (looking-at-p "[[:space:]]*$")
+                      (let ((state (syntax-ppss)))
+                        (or (nth 3 state) (nth 4 state))))
+            (setq found t)))
+        (when found
+          (cons (current-indentation) (dotfiles/indent-guide-line-prefix))))))
+
+  (defun dotfiles/indent-guide-trim (prefix indent)
+    "Keep the guide columns in PREFIX that sit below INDENT."
+    (when (and prefix (> indent 0))
+      (let ((i 0)
+            (len (length prefix))
+            pieces guided)
+        (while (and (< i len) (< i indent))
+          (if (eq (aref prefix i) highlight-indent-guides-character)
+              (progn
+                (setq guided t)
+                (push (propertize (string highlight-indent-guides-character)
+                                  'face 'highlight-indent-guides-character-face)
+                      pieces))
+            (push " " pieces))
+          (setq i (1+ i)))
+        (when guided
+          (apply #'concat (nreverse pieces))))))
+
+  (defun dotfiles/indent-guide-following-prefix (&optional prev-code)
+    "Guide text a blank line should show.
+This is the next code line's guides. A dedent drops the deeper
+guides, so the line stops at the end of a block."
+    (let ((next (dotfiles/indent-guide-neighbor 1)))
+      (when next
+        (or (cdr next)
+            (let ((prev (if (eq prev-code 'unset)
+                            (dotfiles/indent-guide-neighbor -1)
+                          prev-code)))
+              (when prev
+                (dotfiles/indent-guide-trim (cdr prev) (car next))))))))
+
+  (defun dotfiles/indent-guides-clear-blanks (start end)
+    "Remove blank-line indent guides from START to END."
+    (dolist (ov (overlays-in start end))
+      (when (overlay-get ov 'dotfiles-indent-guide)
+        (delete-overlay ov))))
+
+  (defun dotfiles/indent-guides-paint (prefix)
+    "Show PREFIX on the current line without changing its text."
+    (let ((bol (line-beginning-position))
+          (eol (line-end-position)))
+      (if (= bol eol)
+          (let ((ov (make-overlay bol bol nil t nil))
+                (str (copy-sequence prefix)))
+            (put-text-property 0 1 'cursor t str)
+            (overlay-put ov 'dotfiles-indent-guide t)
+            (overlay-put ov 'before-string str))
+        (dotimes (i (min (length prefix) (- eol bol)))
+          (when (eq (aref prefix i) highlight-indent-guides-character)
+            (let ((ov (make-overlay (+ bol i) (+ bol i 1) nil t nil)))
+              (overlay-put ov 'dotfiles-indent-guide t)
+              (overlay-put ov 'evaporate t)
+              (overlay-put ov 'display
+                           (propertize
+                            (string highlight-indent-guides-character)
+                            'face 'highlight-indent-guides-character-face))))))))
+
+  (defun dotfiles/indent-guides-on-blank-lines (start end)
+    "Keep indent guides running through blanks and string lines.
+A blank line uses the next code line's guides. A line inside a
+string or comment keeps the guides of the code around it, so a
+multi-line quote does not punch a hole in the block."
+    (unless dotfiles/indent-guides-blank-running
+      (let ((dotfiles/indent-guides-blank-running t)
+            (from (save-excursion
+                    (goto-char start) (line-beginning-position)))
+            (to (save-excursion
+                  (goto-char end) (line-end-position)))
+            (prev-code 'unset)
+            (blank-prefix 'unset))
+        (dotfiles/indent-guides-clear-blanks from to)
+        (save-excursion
+          (goto-char from)
+          (while (and (not (eobp)) (< (point) to))
+            (let* ((state (syntax-ppss))
+                   (in-literal (or (nth 3 state) (nth 4 state))))
+              (cond
+               ((and (looking-at-p "[[:space:]]*$") (not in-literal))
+                (when (eq blank-prefix 'unset)
+                  (when (eq prev-code 'unset)
+                    (setq prev-code (dotfiles/indent-guide-neighbor -1)))
+                  (setq blank-prefix
+                        (dotfiles/indent-guide-following-prefix prev-code)))
+                (when blank-prefix
+                  (dotfiles/indent-guides-paint blank-prefix)))
+               (in-literal
+                (setq blank-prefix 'unset)
+                (when (eq prev-code 'unset)
+                  (setq prev-code (dotfiles/indent-guide-neighbor -1)))
+                (when-let* ((prefix (and prev-code
+                                         (dotfiles/indent-guide-trim
+                                          (cdr prev-code)
+                                          (current-indentation)))))
+                  (dotfiles/indent-guides-paint prefix)))
+               (t
+                (setq blank-prefix 'unset
+                      prev-code (cons (current-indentation)
+                                      (dotfiles/indent-guide-line-prefix))))))
+            (forward-line 1))))))
+
+  (with-eval-after-load 'highlight-indent-guides
+    (setq highlight-indent-guides-method 'character
+          highlight-indent-guides-character ?\u2502
+          highlight-indent-guides-responsive nil
+          highlight-indent-guides-auto-enabled nil
+          highlight-indent-guides-delay 0
+          highlight-indent-guides-bitmap-function
+          #'dotfiles/indent-guide-bitmap)
+    (advice-add 'highlight-indent-guides--guide-region :after
+                #'dotfiles/indent-guides-on-blank-lines)
+    (advice-add 'highlight-indent-guides--unguide-region :after
+                #'dotfiles/indent-guides-clear-blanks)
+    (dotfiles/apply-indent-guides))
+  (add-hook 'prog-mode-hook #'dotfiles/enable-indent-guides)
+  (add-hook 'spacemacs-post-theme-change-hook #'dotfiles/apply-indent-guides)
+  (remove-hook 'prog-mode-hook #'highlight-indent-guides-mode)
+  (remove-hook 'prog-mode-hook #'indent-guide-mode)
   ;; Trackpad side-scroll arrives as wheel-left/wheel-right. Pass
   ;; SET-MINIMUM so auto-hscroll does not snap back to point.
   (defun dotfiles/wheel-scroll-left (&optional n)
@@ -783,10 +1082,10 @@ leaves the file in `fundamental-mode'."
   (dotfiles/prefer-python-mode)
   (add-hook 'configuration-layer-post-load-hook
             #'dotfiles/prefer-python-mode)
-  (add-hook 'objc-mode-hook
-            (lambda()
-              (when (fboundp 'lsp)
-                (lsp))))
+  (defun dotfiles/maybe-start-objc-lsp ()
+    (when (fboundp 'lsp)
+      (lsp)))
+  (add-hook 'objc-mode-hook #'dotfiles/maybe-start-objc-lsp)
   ;; clangd adds an #include for whatever header defines a completed
   ;; symbol, even internal ones like <_time.h>.
   (setq lsp-clients-clangd-args
@@ -852,7 +1151,37 @@ Nil when the visible lines are not known yet. Zero when they fit."
               (scroll-right 0 t)
               (unless (zerop limit)
                 (set-window-hscroll window limit))))))))
-  (add-hook 'post-command-hook #'dotfiles/clamp-hscroll 90))
+  (add-hook 'post-command-hook #'dotfiles/clamp-hscroll 90)
+  (defun dotfiles/unused-package-dir-p (name)
+    "Non-nil when ELPA directory NAME is excluded or an unused megapack theme/game."
+    (or (and (boundp 'dotspacemacs-excluded-packages)
+             (cl-some
+              (lambda (pkg)
+                (string-match-p
+                 (concat "\\`" (regexp-quote (symbol-name pkg)) "-[0-9]")
+                 name))
+              dotspacemacs-excluded-packages))
+        (and (not (string-prefix-p "spacemacs-theme-" name))
+             (string-match-p
+              "\\`\\(?:2048-game\\|pacmacs\\|sudoku\\|typit\\|color-theme-sanityinc-\\(?:solarized\\|tomorrow\\)\\|zonokai-emacs\\|.*-themes?\\)-[0-9]"
+              name))))
+  (defun dotfiles/prune-unused-packages ()
+    "Delete excluded and leftover `themes-megapack'/game dirs from `package-user-dir'."
+    (interactive)
+    (let ((removed 0))
+      (when (and (boundp 'package-user-dir)
+                 package-user-dir
+                 (file-directory-p package-user-dir))
+        (dolist (entry (directory-files package-user-dir nil "\\`[^.]"))
+          (let ((full (expand-file-name entry package-user-dir)))
+            (when (and (file-directory-p full)
+                       (dotfiles/unused-package-dir-p entry))
+              (delete-directory full t)
+              (setq removed (1+ removed)))))
+        (when (and (> removed 0) (fboundp 'package-quickstart-refresh))
+          (package-quickstart-refresh)))
+      (message "Pruned %d unused/excluded package(s)." removed)
+      removed)))
 
 
 ;; Do not write anything past this comment. This is where Emacs will
@@ -868,77 +1197,51 @@ This function is called at the very end of Spacemacs initialization."
    ;; Your init file should contain only one such instance.
    ;; If there is more than one, they won't work right.
    '(package-selected-packages
-     '(2048-game ace-link add-node-modules-path afternoon-theme aggressive-indent
-                 alect-themes all-the-icons ample-theme ample-zen-theme
-                 anaconda-mode anti-zenburn-theme apropospriate-theme auto-compile
-                 auto-dark auto-highlight-symbol avy-jump-helm-line badwolf-theme
-                 birds-of-paradise-plus-theme browse-at-remote bubbleberry-theme
-                 bui bundler busybee-theme centered-cursor-mode
-                 cherry-blossom-theme chocolate-theme chruby clean-aindent-mode
-                 clues-theme code-cells color-theme-sanityinc-solarized
-                 color-theme-sanityinc-tomorrow column-enforce-mode company
-                 company-c-headers company-emoji company-web counsel counsel-css
-                 cpp-auto-include cyberpunk-theme cython-mode dakrone-theme
-                 dap-mode darkmine-theme darkokai-theme darktooth-theme
-                 define-word devdocs diff-hl diminish dired-quick-sort
-                 disable-mouse disaster django-theme doom-themes dotenv-mode
-                 dracula-theme drag-stuff dumb-jump edit-indirect ef-themes
-                 elisp-def elisp-demos elisp-slime-nav emmet-mode
-                 emoji-cheat-sheet-plus emr enh-ruby-mode espresso-theme
-                 eval-sexp-fu evil-anzu evil-args evil-cleverparens
-                 evil-collection evil-easymotion evil-escape evil-evilified-state
-                 evil-exchange evil-goggles evil-iedit-state evil-indent-plus
-                 evil-lion evil-lisp-state evil-matchit evil-mc
-                 evil-nerd-commenter evil-numbers evil-org evil-surround
-                 evil-textobj-line evil-tutor evil-unimpaired
-                 evil-visual-mark-mode evil-visualstar exotica-theme expand-region
-                 eyebrowse eziam-themes fancy-battery farmhouse-themes
-                 flatland-theme flatui-theme flycheck gandalf-theme gendoxy ggtags
-                 gh-md gnuplot golden-ratio google-c-style google-translate
-                 gotham-theme grandshell-theme gruber-darker-theme gruvbox-theme
-                 haml-mode hc-zenburn-theme helm-ag helm-comint helm-css-scss
-                 helm-descbinds helm-make helm-mode-manager helm-org
-                 helm-org-rifle helm-projectile helm-purpose helm-pydoc helm-swoop
-                 helm-xref hemisu-theme heroku-theme hide-comnt
-                 highlight-indentation highlight-numbers highlight-parentheses
-                 hl-todo holy-mode htmlize hungry-delete hybrid-mode
-                 impatient-mode indent-guide inf-ruby info+ inkpot-theme inspector
-                 ir-black-theme ivy jazz-theme jbeans-theme kaolin-themes
-                 light-soap-theme link-hint live-py-mode lorem-ipsum lsp-docker
-                 lush-theme macrostep madhat2r-theme markdown-mode markdown-toc
-                 material-theme minimal-theme minitest mmt moe-theme molokai-theme
-                 monochrome-theme monokai-theme multi-line mustang-theme nameless
-                 naquadah-theme noctilux-theme obsidian-theme occidental-theme
-                 oldlace-theme omtose-phellack-themes open-junk-file org-cliplink
-                 org-contrib org-download org-mime org-pomodoro org-present
-                 org-projectile org-rich-yank org-superstar organic-green-theme
-                 overseer pacmacs page-break-lines paradox password-generator
-                 pcre2el phoenix-dark-mono-theme phoenix-dark-pink-theme
-                 pip-requirements pipenv pippel planet-theme poetry popwin
-                 prettier-js professional-theme pug-mode purple-haze-theme
-                 py-isort pydoc pyenv-mode pylookup python-pytest quickrun
-                 railscasts-theme rainbow-delimiters rake rbenv rebecca-theme
-                 restart-emacs reverse-theme robe rspec-mode rubocop rubocopfmt
-                 ruby-hash-syntax ruby-refactor ruby-test-mode ruby-tools rvm
-                 sass-mode scss-mode seti-theme simple-httpd slim-mode smyx-theme
-                 soft-charcoal-theme soft-morning-theme soft-stone-theme
-                 solarized-theme soothe-theme space-doc spacegray-theme spaceline
-                 spacemacs-purpose-popwin spacemacs-whitespace-cleanup sphinx-doc
-                 string-edit-at-point string-inflection subatomic-theme
-                 subatomic256-theme sublime-themes sudoku sunny-day-theme swiper
-                 symbol-overlay symon tagedit tango-2-theme tango-plus-theme
-                 tangotango-theme tao-theme term-cursor toc-org toxi-theme
-                 treemacs-evil treemacs-icons-dired treemacs-persp
-                 treemacs-projectile twilight-anti-bright-theme
-                 twilight-bright-theme twilight-theme typit ujelly-theme
-                 underwater-theme undo-fu-session uuidgen valign vi-tilde-fringe
-                 vmd-mode volatile-highlights vundo web-beautify
-                 web-completion-data web-mode wgrep white-sand-theme winum
-                 writeroom-mode ws-butler yaml yapfify yasnippet zen-and-art-theme
-                 zenburn-theme zonokai-emacs))
+     '(ace-link add-node-modules-path aggressive-indent all-the-icons
+                anaconda-mode auto-compile auto-dark auto-highlight-symbol
+                avy-jump-helm-line browse-at-remote bui bundler
+                centered-cursor-mode chruby clean-aindent-mode code-cells
+                column-enforce-mode company company-c-headers company-emoji
+                company-web counsel counsel-css cpp-auto-include cython-mode
+                define-word devdocs diff-hl diminish dired-quick-sort
+                diredfl disable-mouse dotenv-mode drag-stuff dumb-jump
+                edit-indirect elisp-def elisp-demos elisp-slime-nav emmet-mode
+                emoji-cheat-sheet-plus enh-ruby-mode eval-sexp-fu evil-anzu
+                evil-args evil-cleverparens evil-collection evil-easymotion
+                evil-evilified-state evil-exchange evil-goggles
+                evil-iedit-state evil-indent-plus evil-lion evil-lisp-state
+                evil-matchit evil-mc evil-nerd-commenter evil-numbers evil-org
+                evil-surround evil-textobj-line evil-tutor evil-unimpaired
+                evil-visual-mark-mode evil-visualstar expand-region eyebrowse
+                fancy-battery flycheck gendoxy gh-md gnuplot
+                golden-ratio google-c-style google-translate haml-mode helm-ag
+                helm-comint helm-css-scss helm-descbinds helm-make
+                helm-mode-manager helm-org helm-org-rifle helm-projectile
+                helm-purpose helm-pydoc helm-swoop helm-xref hide-comnt
+                highlight-indent-guides
+                highlight-numbers highlight-parentheses hl-todo holy-mode
+                htmlize hungry-delete hybrid-mode impatient-mode
+                inf-ruby info+ inspector ivy link-hint live-py-mode lorem-ipsum
+                macrostep markdown-mode markdown-toc minitest mmt
+                multi-line nameless open-junk-file org-cliplink org-contrib
+                org-download org-mime org-pomodoro org-projectile
+                org-rich-yank org-superstar overseer page-break-lines paradox
+                password-generator pcre2el pip-requirements pipenv pippel
+                poetry popwin prettier-js pug-mode py-isort pydoc pyenv-mode
+                pylookup python-pytest quickrun rainbow-delimiters rake rbenv
+                restart-emacs robe rspec-mode rubocop rubocopfmt
+                ruby-hash-syntax ruby-refactor ruby-test-mode ruby-tools rvm
+                sass-mode scss-mode simple-httpd slim-mode space-doc spaceline
+                spacemacs-purpose-popwin spacemacs-whitespace-cleanup
+                sphinx-doc string-edit-at-point string-inflection swiper
+                symbol-overlay symon tagedit term-cursor toc-org treemacs-evil
+                treemacs-icons-dired treemacs-persp treemacs-projectile
+                undo-fu-session uuidgen valign vi-tilde-fringe vmd-mode
+                volatile-highlights vundo web-beautify web-completion-data
+                web-mode wgrep winum writeroom-mode ws-butler yaml yapfify
+                yasnippet))
    '(warning-suppress-log-types
-     '((spacemacs delete-current-file-key-bindings-change)
-       (spacemacs delete-current-file-key-bindings-change))))
+     '((spacemacs delete-current-file-key-bindings-change))))
   (custom-set-faces
    ;; custom-set-faces was added by Custom.
    ;; If you edit it by hand, you could mess it up, so be careful.
