@@ -329,7 +329,7 @@ EOF
 @test "macOS update disables Homebrew auto-update during upgrade" {
   local tmpdir="$BATS_TEST_TMPDIR/update-ok"
   mkdir -p "$tmpdir"
-  run env DOTFILES_PLATFORM=macos TMPDIR="$tmpdir" CONDA_ROOT="$BATS_TEST_TMPDIR/no-conda" zsh -c '
+  run env DOTFILES_PLATFORM=macos CONDA_ROOT="$BATS_TEST_TMPDIR/no-conda" zsh -c '
     source .zshrc 2>$ZSHRC_STDERR
     sudo() {
       while [[ "$1" == -* ]]; do
@@ -352,7 +352,7 @@ EOF
         echo "brew-cleanup:leftover=$leftover"
       fi
     }
-    update
+    TMPDIR="'"$tmpdir"'" update
   ' <<<'secret'
   [ "$status" -eq 0 ]
   [[ "$output" == *"softwareupdate:-i -a"* ]]
@@ -366,10 +366,10 @@ EOF
 @test "macOS update cleans up credentials on sudo failure and exits non-zero" {
   local tmpdir="$BATS_TEST_TMPDIR/update-tmp"
   mkdir -p "$tmpdir"
-  run env DOTFILES_PLATFORM=macos TMPDIR="$tmpdir" CONDA_ROOT="$BATS_TEST_TMPDIR/no-conda" zsh -c '
+  run env DOTFILES_PLATFORM=macos CONDA_ROOT="$BATS_TEST_TMPDIR/no-conda" zsh -c '
     source .zshrc 2>$ZSHRC_STDERR
     sudo() { return 1; }
-    update
+    TMPDIR="'"$tmpdir"'" update
   ' <<<'secret'
   [ "$status" -ne 0 ]
   [[ "$output" != *"Updates complete."* ]]
@@ -379,7 +379,7 @@ EOF
 @test "macOS update preserves password whitespace and propagates softwareupdate failure" {
   local tmpdir="$BATS_TEST_TMPDIR/update-ws"
   mkdir -p "$tmpdir"
-  run env DOTFILES_PLATFORM=macos TMPDIR="$tmpdir" CONDA_ROOT="$BATS_TEST_TMPDIR/no-conda" zsh -c '
+  run env DOTFILES_PLATFORM=macos CONDA_ROOT="$BATS_TEST_TMPDIR/no-conda" zsh -c '
     source .zshrc 2>$ZSHRC_STDERR
     sudo() {
       while [[ "$1" == -* ]]; do
@@ -398,7 +398,7 @@ EOF
     }
     softwareupdate() { return 1; }
     brew() { echo "brew:$1"; }
-    update
+    TMPDIR="'"$tmpdir"'" update
   ' <<<'  my pass  '
   [ "$status" -ne 0 ]
   [[ "$output" == *"stdin-val:[  my pass  ]"* ]]
@@ -422,7 +422,7 @@ fi
 EOF
   chmod +x "$conda_root/bin/conda"
 
-  run env DOTFILES_PLATFORM=macos TMPDIR="$tmpdir" CONDA_ROOT="$conda_root" zsh -c '
+  run env DOTFILES_PLATFORM=macos CONDA_ROOT="$conda_root" zsh -c '
     source .zshrc 2>$ZSHRC_STDERR
     sudo() {
       while [[ "$1" == -* ]]; do
@@ -436,7 +436,7 @@ EOF
     }
     softwareupdate() { echo "softwareupdate:$*"; }
     brew() { echo "brew:${1}"; }
-    update
+    TMPDIR="'"$tmpdir"'" update
   ' <<<'secret'
   [ "$status" -eq 0 ]
   [[ "$output" == *"conda:update -y -n base conda"* ]]
@@ -464,7 +464,7 @@ fi
 EOF
   chmod +x "$conda_root/bin/conda"
 
-  run env DOTFILES_PLATFORM=macos TMPDIR="$tmpdir" CONDA_ROOT="$conda_root" zsh -c '
+  run env DOTFILES_PLATFORM=macos CONDA_ROOT="$conda_root" zsh -c '
     source .zshrc 2>$ZSHRC_STDERR
     sudo() {
       while [[ "$1" == -* ]]; do
@@ -478,7 +478,7 @@ EOF
     }
     softwareupdate() { return 0; }
     brew() { return 0; }
-    update
+    TMPDIR="'"$tmpdir"'" update
   ' <<<'secret'
   [ "$status" -ne 0 ]
   [[ "$output" == *"conda:update -y -n base conda"* ]]
