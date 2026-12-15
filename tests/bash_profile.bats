@@ -56,7 +56,7 @@ setup() {
   [ "$output" = "loaded" ]
 }
 
-@test "macOS bash update scopes SUDO_ASKPASS and cleans up temp credentials" {
+@test "macOS bash update runs softwareupdate and brew without temp files" {
   local tmpdir="$BATS_TEST_TMPDIR/bash-update-tmp"
   mkdir -p "$tmpdir"
   run env DOTFILES_PLATFORM=macos TMPDIR="$tmpdir" CONDA_ROOT="$BATS_TEST_TMPDIR/no-conda" bash -c '
@@ -64,6 +64,7 @@ setup() {
     sudo() {
       while [[ "$1" == -* ]]; do
         case "$1" in
+          -p) shift 2 ;;
           -v) return 0 ;;
           *) shift ;;
         esac
@@ -72,7 +73,7 @@ setup() {
     }
     softwareupdate() { echo "softwareupdate:$*"; }
     brew() {
-      echo "brew-$1:askpass=${SUDO_ASKPASS:+set}"
+      echo "brew-$1"
       if [ "$1" = "upgrade" ]; then
         echo "brew-upgrade:auto-update=${HOMEBREW_NO_AUTO_UPDATE:-unset}"
       fi
@@ -81,14 +82,12 @@ setup() {
   ' <<<'secret'
   [ "$status" -eq 0 ]
   [[ "$output" == *"softwareupdate:-i -a"* ]]
-  [[ "$output" == *"brew-update:askpass="* ]]
-  [[ "$output" != *"brew-update:askpass=set"* ]]
-  [[ "$output" == *"brew-upgrade:askpass=set"* ]]
+  [[ "$output" == *"brew-update"* ]]
+  [[ "$output" == *"brew-upgrade"* ]]
   [[ "$output" == *"brew-upgrade:auto-update=1"* ]]
-  [[ "$output" == *"brew-cleanup:askpass="* ]]
-  [[ "$output" != *"brew-cleanup:askpass=set"* ]]
+  [[ "$output" == *"brew-cleanup"* ]]
   [[ "$output" == *"Updates complete."* ]]
-  [ -z "$(find "$tmpdir" -maxdepth 1 -name 'dotfiles-sudo.*')" ]
+  [ -z "$(ls -A "$tmpdir")" ]
 }
 
 @test "macOS bash update updates conda, anaconda-navigator, and base packages" {
@@ -99,7 +98,6 @@ setup() {
   cat > "$conda_root/bin/conda" <<EOF
 #!/usr/bin/env bash
 echo "conda:\$*"
-echo "conda-askpass=\${SUDO_ASKPASS:+set}"
 if [ "\$1" = "list" ]; then
   echo "# packages in environment at $conda_root:"
   echo "anaconda-navigator        2.6.3                py312_0"
@@ -112,6 +110,7 @@ EOF
     sudo() {
       while [[ "$1" == -* ]]; do
         case "$1" in
+          -p) shift 2 ;;
           -v) return 0 ;;
           *) shift ;;
         esac
@@ -126,10 +125,8 @@ EOF
   [[ "$output" == *"conda:update -y -n base conda"* ]]
   [[ "$output" == *"conda:update -y -n base anaconda-navigator"* ]]
   [[ "$output" == *"conda:update -y -n base --all"* ]]
-  [[ "$output" == *"conda-askpass="* ]]
-  [[ "$output" != *"conda-askpass=set"* ]]
   [[ "$output" == *"Updates complete."* ]]
-  [ -z "$(find "$tmpdir" -maxdepth 1 -name 'dotfiles-sudo.*')" ]
+  [ -z "$(ls -A "$tmpdir")" ]
 }
 
 @test "bash e function kickstarts LaunchAgent on macOS cold start" {

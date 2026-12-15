@@ -6,43 +6,47 @@ esac
 alias icloud='cd ~/Library/Mobile\ Documents/com~apple~CloudDocs'
 
 update() {
-    # One password covers softwareupdate and later Homebrew sudo. Homebrew
-    # runs sudo with stdin closed, so a normal sudo ticket is not reused.
+    # One password covers softwareupdate and later Homebrew sudo via an
+    # in-memory sudo ticket keepalive, without writing the password to disk.
     (
-        umask 077
-        local tmp_dir secret askpass password status_code=0 brew_status=0 conda_status=0
-        tmp_dir="$(mktemp -d "${TMPDIR:-/tmp}/dotfiles-sudo.XXXXXX")" || exit 1
-        trap 'rm -rf "$tmp_dir"' EXIT
-        trap 'rm -rf "$tmp_dir"; exit 130' INT
-        trap 'rm -rf "$tmp_dir"; exit 143' TERM
+        local password keepalive_pid="" status_code=0 brew_status=0 conda_status=0
+        cleanup() {
+            if [[ -n "$keepalive_pid" ]]; then
+                kill "$keepalive_pid" 2>/dev/null || true
+                wait "$keepalive_pid" 2>/dev/null || true
+                keepalive_pid=""
+            fi
+        }
+        trap 'cleanup' EXIT
+        trap 'cleanup; exit 130' INT
+        trap 'cleanup; exit 143' TERM
 
         IFS= read -rs -p "Password: " password || exit 1
         echo
 
-        secret="$tmp_dir/secret"
-        askpass="$tmp_dir/askpass"
-        printf '%s\n' "$password" > "$secret" || exit 1
-        cat > "$askpass" <<'EOF'
-#!/bin/sh
-exec cat "$(dirname "$0")/secret"
-EOF
-        chmod 700 "$askpass" || exit 1
+        printf '%s\n' "$password" | sudo -S -p '' -v || exit 1
+        (
+            while true; do
+                sleep 50
+                sudo -n true 2>/dev/null || exit 0
+            done
+        ) </dev/null >/dev/null 2>&1 &
+        keepalive_pid=$!
 
-        SUDO_ASKPASS="$askpass" sudo -A -v || exit 1
         printf '%s\n' "$password" \
-            | SUDO_ASKPASS="$askpass" sudo -A softwareupdate -i -a --agree-to-license --user "$USER" --stdinpass \
+            | sudo -n softwareupdate -i -a --agree-to-license --user "$USER" --stdinpass \
             || status_code=$?
         unset password
 
         if command -v brew >/dev/null 2>&1; then
             if brew update; then
-                SUDO_ASKPASS="$askpass" HOMEBREW_NO_AUTO_UPDATE=1 brew upgrade || brew_status=$?
+                HOMEBREW_NO_AUTO_UPDATE=1 brew upgrade || brew_status=$?
             else
                 brew_status=$?
             fi
         fi
 
-        rm -rf "$tmp_dir"
+        cleanup
 
         if command -v brew >/dev/null 2>&1 && [[ "$brew_status" -eq 0 ]]; then
             brew cleanup || brew_status=$?

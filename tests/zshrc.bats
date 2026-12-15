@@ -343,12 +343,12 @@ EOF
     }
     softwareupdate() { echo "softwareupdate:$*"; }
     brew() {
-      echo "brew-${1}:askpass=${SUDO_ASKPASS:+set}"
+      echo "brew-${1}"
       if [ "$1" = "upgrade" ]; then
         echo "brew-upgrade:auto-update=${HOMEBREW_NO_AUTO_UPDATE:-unset}"
       elif [ "$1" = "cleanup" ]; then
         local leftover
-        leftover="$(find "'"$tmpdir"'" -maxdepth 1 -name "dotfiles-sudo.*" | wc -l | tr -d " ")"
+        leftover="$(ls -A "'"$tmpdir"'" | wc -l | tr -d " ")"
         echo "brew-cleanup:leftover=$leftover"
       fi
     }
@@ -356,12 +356,10 @@ EOF
   ' <<<'secret'
   [ "$status" -eq 0 ]
   [[ "$output" == *"softwareupdate:-i -a"* ]]
-  [[ "$output" == *"brew-update:askpass="* ]]
-  [[ "$output" != *"brew-update:askpass=set"* ]]
-  [[ "$output" == *"brew-upgrade:askpass=set"* ]]
+  [[ "$output" == *"brew-update"* ]]
+  [[ "$output" == *"brew-upgrade"* ]]
   [[ "$output" == *"brew-upgrade:auto-update=1"* ]]
-  [[ "$output" == *"brew-cleanup:askpass="* ]]
-  [[ "$output" != *"brew-cleanup:askpass=set"* ]]
+  [[ "$output" == *"brew-cleanup"* ]]
   [[ "$output" == *"brew-cleanup:leftover=0"* ]]
 }
 
@@ -375,7 +373,7 @@ EOF
   ' <<<'secret'
   [ "$status" -ne 0 ]
   [[ "$output" != *"Updates complete."* ]]
-  [ -z "$(find "$tmpdir" -maxdepth 1 -name 'dotfiles-sudo.*')" ]
+  [ -z "$(ls -A "$tmpdir")" ]
 }
 
 @test "macOS update preserves password whitespace and propagates softwareupdate failure" {
@@ -386,10 +384,11 @@ EOF
     sudo() {
       while [[ "$1" == -* ]]; do
         case "$1" in
+          -p) shift 2 ;;
           -v)
             local pw
-            pw="$("$SUDO_ASKPASS")"
-            echo "askpass-val:[$pw]"
+            IFS= read -r pw
+            echo "stdin-val:[$pw]"
             return 0
             ;;
           *) shift ;;
@@ -402,12 +401,12 @@ EOF
     update
   ' <<<'  my pass  '
   [ "$status" -ne 0 ]
-  [[ "$output" == *"askpass-val:[  my pass  ]"* ]]
+  [[ "$output" == *"stdin-val:[  my pass  ]"* ]]
   [[ "$output" != *"Updates complete."* ]]
-  [ -z "$(find "$tmpdir" -maxdepth 1 -name 'dotfiles-sudo.*')" ]
+  [ -z "$(ls -A "$tmpdir")" ]
 }
 
-@test "macOS update updates conda, anaconda-navigator, and base packages after removing askpass" {
+@test "macOS update updates conda, anaconda-navigator, and base packages" {
   local tmpdir="$BATS_TEST_TMPDIR/update-conda"
   local conda_root="$BATS_TEST_TMPDIR/anaconda3"
   mkdir -p "$tmpdir" "$conda_root/bin"
@@ -415,8 +414,7 @@ EOF
   cat > "$conda_root/bin/conda" <<EOF
 #!/usr/bin/env bash
 echo "conda:\$*"
-echo "conda-askpass=\${SUDO_ASKPASS:+set}"
-echo "conda-leftover=\$(find '$tmpdir' -maxdepth 1 -name 'dotfiles-sudo.*' | wc -l | tr -d ' ')"
+echo "conda-leftover=\$(ls -A '$tmpdir' | wc -l | tr -d ' ')"
 if [ "\$1" = "list" ]; then
   echo "# packages in environment at $conda_root:"
   echo "anaconda-navigator        2.6.3                py312_0"
@@ -429,6 +427,7 @@ EOF
     sudo() {
       while [[ "$1" == -* ]]; do
         case "$1" in
+          -p) shift 2 ;;
           -v) return 0 ;;
           *) shift ;;
         esac
@@ -443,8 +442,6 @@ EOF
   [[ "$output" == *"conda:update -y -n base conda"* ]]
   [[ "$output" == *"conda:update -y -n base anaconda-navigator"* ]]
   [[ "$output" == *"conda:update -y -n base --all"* ]]
-  [[ "$output" == *"conda-askpass="* ]]
-  [[ "$output" != *"conda-askpass=set"* ]]
   [[ "$output" == *"conda-leftover=0"* ]]
   [[ "$output" == *"Updates complete."* ]]
 }
@@ -472,6 +469,7 @@ EOF
     sudo() {
       while [[ "$1" == -* ]]; do
         case "$1" in
+          -p) shift 2 ;;
           -v) return 0 ;;
           *) shift ;;
         esac
